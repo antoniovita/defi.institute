@@ -6,7 +6,6 @@ import "swiper/css/pagination";
 
 import { NavBar } from "@/components/NavBar";
 import { Footer } from "@/components/Footer";
-import { DashboardProvider } from "@/components/DashboardDrawer";
 
 export const metadata: Metadata = {
   title: "Cofano",
@@ -23,12 +22,10 @@ export default function RootLayout({
   return (
     <html lang="en" className="h-full antialiased font-sans">
       <body className="min-h-full flex flex-col bg-[#0f0f0f]">
-        <DashboardProvider>
-          <NavBar />
-          {children}
-          {modal}
-          <Footer />
-        </DashboardProvider>
+        <NavBar />
+        {children}
+        {modal}
+        <Footer />
       </body>
     </html>
   );

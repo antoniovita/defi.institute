@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Globe, LayoutDashboard, LogOut, Menu, Moon, Sun, Terminal, UserCircle, X } from "lucide-react";
+import { Globe, LogOut, Menu, Moon, Sun, Terminal, UserCircle, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { DashboardTrigger, useDashboard } from "@/components/DashboardDrawer";
 import { Dropdown, DropdownItem, DropdownLabel, DropdownSeparator } from "@/components/ui/Dropdown";
 
 type AuthState =
@@ -29,6 +28,8 @@ const PILLARS = [
   { href: "/markets",  label: "Markets",   match: "/markets"  },
   { href: "/portfolio",label: "Portfolio", match: "/portfolio" },
 ];
+
+const DASHBOARD_PILL = { href: "/dashboard", label: "Dashboard", match: "/dashboard" };
 
 function applyTheme(theme: ThemeMode) {
   if (typeof document === "undefined") return;
@@ -123,20 +124,6 @@ function PillControls({ compact }: { compact?: boolean }) {
   );
 }
 
-function MobileDashboardButton({ onCloseMobileMenu }: { onCloseMobileMenu: () => void }) {
-  const { open } = useDashboard();
-  return (
-    <button
-      type="button"
-      onClick={() => { onCloseMobileMenu(); open(); }}
-      className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-[14px] font-medium text-neutral-400 hover:text-white hover:bg-white/4 transition-colors"
-    >
-      <LayoutDashboard size={15} className="text-neutral-500" />
-      Dashboard
-    </button>
-  );
-}
-
 export function NavBar() {
   const pathname = usePathname();
   const auth = useAuth(pathname);
@@ -153,6 +140,7 @@ export function NavBar() {
 
   const loginHref = pathname && pathname !== "/login" ? `/login?next=${encodeURIComponent(pathname)}` : "/login";
   const isActive = (match: string) => pathname === match || pathname.startsWith(`${match}/`);
+  const pillars = auth.status === "authed" ? [...PILLARS, DASHBOARD_PILL] : PILLARS;
 
   return (
     <>
@@ -170,7 +158,7 @@ export function NavBar() {
             className="shrink-0 transition-opacity duration-200 hover:opacity-100 opacity-90"
           >
             <span
-              className="text-white text-[18px] font-medium tracking-tight"
+              className="text-white text-[18px] font-bold tracking-tight"
               style={{ fontFamily: '"Georgia Pro", Georgia, serif' }}
             >
               Cofano
@@ -180,7 +168,7 @@ export function NavBar() {
           {/* Desktop nav — three pillars */}
           <div className="hidden sm:flex items-center">
             <div className="flex items-center gap-0.5 rounded-full border border-white/[0.07] bg-white/2 px-1.5 py-1">
-              {PILLARS.map((item) => {
+              {pillars.map((item) => {
                 const active = isActive(item.match);
                 return (
                   <Link
@@ -207,8 +195,6 @@ export function NavBar() {
 
             {auth.status === "authed" ? (
               <>
-                <DashboardTrigger />
-
                 <Dropdown
                   trigger={(open) => (
                     <button
@@ -295,7 +281,7 @@ export function NavBar() {
           >
             <div className="flex items-center justify-between px-6 h-16 border-b border-white/6">
               <span
-                className="text-white text-[17px] font-medium tracking-tight"
+                className="text-white text-[17px] font-bold tracking-tight"
                 style={{ fontFamily: '"Georgia Pro", Georgia, serif' }}
               >
                 Cofano
@@ -313,7 +299,7 @@ export function NavBar() {
               <div className="px-3 mb-3 text-[10px] uppercase tracking-[0.2em] text-neutral-600">
                 Platform
               </div>
-              {PILLARS.map((item) => {
+              {pillars.map((item) => {
                 const active = isActive(item.match);
                 return (
                   <Link
@@ -335,7 +321,6 @@ export function NavBar() {
             <div className="border-t border-white/6 px-4 py-4 space-y-1">
               {auth.status === "authed" ? (
                 <>
-                  <MobileDashboardButton onCloseMobileMenu={() => setMobileOpen(false)} />
                   <Link
                     href="/account"
                     onClick={() => setMobileOpen(false)}

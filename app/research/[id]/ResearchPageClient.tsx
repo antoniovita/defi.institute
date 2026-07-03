@@ -8,6 +8,7 @@ import { Bookmark, Check, ChevronDown, ChevronUp, Clock, Copy, Heart, Share } fr
 
 import { Badge } from "@/components/ui/Badge";
 import { cn } from "@/lib/utils";
+import { isSafeUrl } from "@/lib/safeUrl";
 
 import { MOCK_ARTICLES, type MockArticle } from "./mockArticles";
 
@@ -84,16 +85,22 @@ function authorInitials(name: string) {
 // ─── Inline markdown ──────────────────────────────────────────────────────────
 
 function parseInline(text: string, keyPrefix: string) {
-  const parts: Array<string | { type: "link" | "code" | "strong" | "em"; text: string; href?: string }> = [];
+  const parts: Array<string | { type: "link" | "image" | "code" | "strong" | "em"; text: string; href?: string }> = [];
   let rest = text;
 
   while (rest.length > 0) {
+    const image  = rest.match(/!\[([^\]]*)\]\(([^)]+)\)/);
     const link   = rest.match(/\[([^\]]+)\]\(([^)]+)\)/);
     const code   = rest.match(/`([^`]+)`/);
     const strong = rest.match(/\*\*([^*]+)\*\*/);
     const em     = rest.match(/\*([^*]+)\*/);
 
-    const candidates = [link, code, strong, em].filter(Boolean) as RegExpMatchArray[];
+    // an image match and a link match can overlap on the same `[...](...)`
+    // when the image's leading `!` is followed by link-shaped text; prefer
+    // the image match whenever both start at the same index.
+    const linkCandidate = link && image && link.index === image.index ? null : link;
+
+    const candidates = [image, linkCandidate, code, strong, em].filter(Boolean) as RegExpMatchArray[];
     if (candidates.length === 0) { parts.push(rest); break; }
 
     candidates.sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
@@ -102,18 +109,24 @@ function parseInline(text: string, keyPrefix: string) {
 
     if (idx > 0) parts.push(rest.slice(0, idx));
 
-    if (next === link)        parts.push({ type: "link",   text: next[1], href: next[2] });
-    else if (next === code)   parts.push({ type: "code",   text: next[1] });
-    else if (next === strong) parts.push({ type: "strong", text: next[1] });
-    else                      parts.push({ type: "em",     text: next[1] });
+    if (next === image)            parts.push({ type: "image",  text: next[1], href: next[2] });
+    else if (next === linkCandidate) parts.push({ type: "link",   text: next[1], href: next[2] });
+    else if (next === code)        parts.push({ type: "code",   text: next[1] });
+    else if (next === strong)      parts.push({ type: "strong", text: next[1] });
+    else                            parts.push({ type: "em",     text: next[1] });
 
     rest = rest.slice(idx + next[0].length);
   }
 
   return parts.map((p, idx) => {
     if (typeof p === "string") return <span key={`${keyPrefix}-t-${idx}`}>{p}</span>;
+    if (p.type === "image") {
+      if (!isSafeUrl(p.href || "")) return <span key={`${keyPrefix}-i-${idx}`} />;
+      // eslint-disable-next-line @next/next/no-img-element
+      return <img key={`${keyPrefix}-i-${idx}`} src={p.href} alt={p.text} className="inline-block max-h-[1.4em] align-text-bottom" />;
+    }
     if (p.type === "link") {
-      const href     = p.href || "#";
+      const href     = isSafeUrl(p.href || "") ? (p.href || "#") : "#";
       const external = /^https?:\/\//.test(href);
       return (
         <a key={`${keyPrefix}-l-${idx}`} href={href}
@@ -153,6 +166,65 @@ function CodeBlock({ code, nodeKey }: { code: string; nodeKey: string }) {
   );
 }
 
+// ─── Nested lists ─────────────────────────────────────────────────────────────
+
+const LIST_ITEM_RE = /^(\s*)([-*]|\d+\.)\s+(.*)$/;
+const LIST_INDENT_UNIT = 2;
+
+type ListItemNode = { text: string; ordered: boolean; children: ListNode[] };
+type ListNode = { ordered: boolean; items: ListItemNode[] };
+
+// Parses a run of markdown list lines (as emitted by the editor's Markdown
+// serializer, which indents nested items by 2 spaces per level) into a
+// nested item tree, starting at `startIndex` and stopping at the first line
+// whose indent is less than `baseIndent` or that isn't a list item.
+function parseListBlock(lines: string[], startIndex: number, baseIndent: number): [ListNode, number] {
+  const items: ListItemNode[] = [];
+  let i = startIndex;
+  let ordered = false;
+
+  while (i < lines.length) {
+    const m = lines[i].match(LIST_ITEM_RE);
+    if (!m) break;
+    const indent = m[1].length;
+    if (indent < baseIndent) break;
+    if (indent > baseIndent) break; // deeper items are consumed as children below
+
+    ordered = m[2] !== "-" && m[2] !== "*";
+    const item: ListItemNode = { text: m[3], ordered, children: [] };
+    i++;
+
+    const childIndent = baseIndent + LIST_INDENT_UNIT;
+    while (i < lines.length) {
+      const next = lines[i].match(LIST_ITEM_RE);
+      if (!next || next[1].length < childIndent) break;
+      const [child, nextIndex] = parseListBlock(lines, i, childIndent);
+      item.children.push(child);
+      i = nextIndex;
+    }
+
+    items.push(item);
+  }
+
+  return [{ ordered, items }, i];
+}
+
+function ListNodeView({ node, nodeKey }: { node: ListNode; nodeKey: string }) {
+  const Tag = node.ordered ? "ol" : "ul";
+  return (
+    <Tag className="my-5 space-y-2 pl-5 text-[16px] leading-[1.75] text-neutral-300">
+      {node.items.map((item, ii) => (
+        <li key={`${nodeKey}-${ii}`} className={node.ordered ? "list-decimal" : "list-disc"}>
+          {parseInline(item.text, `${nodeKey}-${ii}`)}
+          {item.children.map((child, ci) => (
+            <ListNodeView key={`${nodeKey}-${ii}-${ci}`} node={child} nodeKey={`${nodeKey}-${ii}-${ci}`} />
+          ))}
+        </li>
+      ))}
+    </Tag>
+  );
+}
+
 // ─── Markdown renderer ────────────────────────────────────────────────────────
 
 function renderMarkdown(markdown: string) {
@@ -181,17 +253,38 @@ function renderMarkdown(markdown: string) {
       i++; continue;
     }
 
-    const hm = line.match(/^(#{1,3})\s+(.*)$/);
+    const imgm = line.match(/^!\[([^\]]*)\]\(([^)]+)\)\s*$/);
+    if (imgm) {
+      const [, alt, src] = imgm;
+      if (isSafeUrl(src)) {
+        nodes.push(
+          <figure key={`img-${key++}`} className="my-8">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={src} alt={alt} className="w-full rounded-2xl border border-white/8" />
+            {alt && <figcaption className="mt-2 text-center text-[13px] text-neutral-500">{alt}</figcaption>}
+          </figure>
+        );
+      }
+      i++; continue;
+    }
+
+    const hm = line.match(/^(#{1,6})\s+(.*)$/);
     if (hm) {
       const level = hm[1].length;
       const text  = hm[2];
       const id    = slugify(text);
-      const Tag   = level === 1 ? "h1" : level === 2 ? "h2" : "h3";
+      const Tag   = `h${level}` as "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
       const cls   = level === 1
         ? "mt-10 mb-1 text-[1.5rem] font-semibold leading-snug tracking-tight text-white scroll-mt-24"
         : level === 2
           ? "mt-10 mb-1 text-[1.2rem] font-semibold tracking-tight text-white scroll-mt-24"
-          : "mt-7 mb-1 text-[1rem] font-semibold tracking-tight text-neutral-200 scroll-mt-24";
+          : level === 3
+            ? "mt-7 mb-1 text-[1rem] font-semibold tracking-tight text-neutral-200 scroll-mt-24"
+            : level === 4
+              ? "mt-6 mb-1 text-[0.95rem] font-semibold text-neutral-200 scroll-mt-24"
+              : level === 5
+                ? "mt-6 mb-1 text-[0.8rem] font-semibold uppercase tracking-wide text-neutral-400 scroll-mt-24"
+                : "mt-6 mb-1 text-[0.75rem] font-semibold uppercase tracking-wider text-neutral-500 scroll-mt-24";
       nodes.push(<Tag key={`h-${key++}`} id={id} className={cls}>{parseInline(text, `h-${key}`)}</Tag>);
       i++; continue;
     }
@@ -209,34 +302,17 @@ function renderMarkdown(markdown: string) {
       continue;
     }
 
-    const ulm = line.match(/^[-*]\s+(.*)$/);
-    if (ulm) {
-      const items: string[] = [];
-      while (i < lines.length) { const m = lines[i].match(/^[-*]\s+(.*)$/); if (!m) break; items.push(m[1]); i++; }
-      nodes.push(
-        <ul key={`ul-${key++}`} className="my-5 space-y-2 pl-5 text-[16px] leading-[1.75] text-neutral-300">
-          {items.map((it, ii) => <li key={`ul-${key}-${ii}`} className="list-disc">{parseInline(it, `ul-${key}-${ii}`)}</li>)}
-        </ul>
-      );
-      continue;
-    }
-
-    const olm = line.match(/^\d+\.\s+(.*)$/);
-    if (olm) {
-      const items: string[] = [];
-      while (i < lines.length) { const m = lines[i].match(/^\d+\.\s+(.*)$/); if (!m) break; items.push(m[1]); i++; }
-      nodes.push(
-        <ol key={`ol-${key++}`} className="my-5 space-y-2 pl-5 text-[16px] leading-[1.75] text-neutral-300">
-          {items.map((it, ii) => <li key={`ol-${key}-${ii}`} className="list-decimal">{parseInline(it, `ol-${key}-${ii}`)}</li>)}
-        </ol>
-      );
+    if (LIST_ITEM_RE.test(line)) {
+      const [listNode, nextIndex] = parseListBlock(lines, i, 0);
+      nodes.push(<ListNodeView key={`list-${key++}`} node={listNode} nodeKey={`list-${key}`} />);
+      i = nextIndex;
       continue;
     }
 
     const paraLines: string[] = [];
     while (i < lines.length) {
       const l = lines[i];
-      if (/^\s*$/.test(l) || l.startsWith("```") || l.startsWith("> ") || /^---\s*$/.test(l) || /^(#{1,3})\s+/.test(l) || /^[-*]\s+/.test(l) || /^\d+\.\s+/.test(l)) break;
+      if (/^\s*$/.test(l) || l.startsWith("```") || l.startsWith("> ") || /^---\s*$/.test(l) || /^(#{1,6})\s+/.test(l) || LIST_ITEM_RE.test(l) || /^!\[([^\]]*)\]\(([^)]+)\)\s*$/.test(l)) break;
       paraLines.push(l); i++;
     }
     nodes.push(
