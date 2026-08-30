@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Globe, LogOut, Menu, Moon, Sun, Terminal, UserCircle, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Dropdown, DropdownItem, DropdownLabel, DropdownSeparator } from "@/components/ui/Dropdown";
+import { ADMIN_NAV_ITEM, AUTH_NAV_ITEMS, isActivePath, PUBLIC_NAV_ITEMS } from "@/components/navigation";
 
 type AuthState =
   | { status: "unknown" }
@@ -23,13 +24,9 @@ const LANGUAGES: LanguageOption[] = [
   { code: "fr", label: "FR", name: "Français" },
 ];
 
-const PILLARS = [
-  { href: "/research", label: "Research",  match: "/research" },
-  { href: "/markets",  label: "Markets",   match: "/markets"  },
-  { href: "/portfolio",label: "Portfolio", match: "/portfolio" },
-];
-
-const DASHBOARD_PILL = { href: "/dashboard", label: "Dashboard", match: "/dashboard" };
+function getPillars(authed: boolean) {
+  return authed ? AUTH_NAV_ITEMS.filter((item) => item.href !== "/news" && item.href !== "/account") : PUBLIC_NAV_ITEMS;
+}
 
 function applyTheme(theme: ThemeMode) {
   if (typeof document === "undefined") return;
@@ -139,8 +136,8 @@ export function NavBar() {
   useEffect(() => { queueMicrotask(() => setMobileOpen(false)); }, [pathname]);
 
   const loginHref = pathname && pathname !== "/login" ? `/login?next=${encodeURIComponent(pathname)}` : "/login";
-  const isActive = (match: string) => pathname === match || pathname.startsWith(`${match}/`);
-  const pillars = auth.status === "authed" ? [...PILLARS, DASHBOARD_PILL] : PILLARS;
+  const isActive = (match: string) => isActivePath(pathname, match);
+  const pillars = getPillars(auth.status === "authed");
 
   return (
     <>
@@ -153,17 +150,12 @@ export function NavBar() {
         <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
 
           {/* Logo */}
-          <Link
-            href="/"
-            className="shrink-0 transition-opacity duration-200 hover:opacity-100 opacity-90"
+          <span
+            className="shrink-0 text-white text-[18px] font-bold tracking-tight"
+            style={{ fontFamily: '"Georgia Pro", Georgia, serif' }}
           >
-            <span
-              className="text-white text-[18px] font-bold tracking-tight"
-              style={{ fontFamily: '"Georgia Pro", Georgia, serif' }}
-            >
-              Cofano
-            </span>
-          </Link>
+            Cofano
+          </span>
 
           {/* Desktop nav — three pillars */}
           <div className="hidden sm:flex items-center">
@@ -211,11 +203,6 @@ export function NavBar() {
                     </button>
                   )}
                 >
-                  {auth.username && (
-                    <div className="px-3 py-2 text-[11px] text-neutral-600 truncate">
-                      @{auth.username}
-                    </div>
-                  )}
                   <DropdownItem as="div">
                     <Link href="/account" className="flex items-center gap-2.5 w-full">
                       <UserCircle size={14} className="text-neutral-500" />
@@ -224,9 +211,9 @@ export function NavBar() {
                   </DropdownItem>
                   {auth.role === "ADMIN" && (
                     <DropdownItem as="div">
-                      <Link href="/console" className="flex items-center gap-2.5 w-full">
+                      <Link href={ADMIN_NAV_ITEM.href} className="flex items-center gap-2.5 w-full">
                         <Terminal size={14} className="text-neutral-500" />
-                        Console
+                        {ADMIN_NAV_ITEM.label}
                       </Link>
                     </DropdownItem>
                   )}
@@ -334,7 +321,7 @@ export function NavBar() {
                   </Link>
                   {auth.role === "ADMIN" && (
                     <Link
-                      href="/console"
+                    href={ADMIN_NAV_ITEM.href}
                       onClick={() => setMobileOpen(false)}
                       className={cn(
                         "flex items-center gap-3 px-3 py-2.5 rounded-xl text-[14px] font-medium transition-colors",
@@ -342,7 +329,7 @@ export function NavBar() {
                       )}
                     >
                       <Terminal size={15} className="text-neutral-500" />
-                      Console
+                      {ADMIN_NAV_ITEM.label}
                     </Link>
                   )}
                 </>

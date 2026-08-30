@@ -15,7 +15,7 @@ const PILLARS = [
     name: "Cofano Research",
     description:
       "In-depth articles and analyses on DeFi protocols, market mechanics, and security. Written for investors who want to understand what they're doing before they do it.",
-    href: "/research",
+    href: "/articles",
     cta: "Read research",
   },
   {

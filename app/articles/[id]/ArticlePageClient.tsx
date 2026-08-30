@@ -14,6 +14,8 @@ import { MOCK_ARTICLES, type MockArticle } from "./mockArticles";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
+type ContentResource = "articles" | "news";
+
 type ApiAuthor = {
   id: string;
   username: string;
@@ -23,6 +25,7 @@ type ApiAuthor = {
 type ApiArticle = {
   id: string;
   title: string;
+  subtitle?: string | null;
   content: string;
   tag: string;
   cover: string;
@@ -38,6 +41,7 @@ type ApiArticle = {
 type ViewArticle = {
   id: string;
   title: string;
+  subtitle?: string | null;
   author: string;
   date: string;
   readTime: string;
@@ -330,7 +334,7 @@ function renderMarkdown(markdown: string) {
 
 function toViewArticleFromApi(a: ApiArticle): ViewArticle {
   return {
-    id: a.id, title: a.title,
+    id: a.id, title: a.title, subtitle: a.subtitle,
     author: a.author?.username || "Cofano Research",
     date: formatDateShort(a.createdAt),
     readTime: `${computeReadMinutes(a)} min`,
@@ -363,11 +367,11 @@ function ReadingProgressBar() {
 }
 
 
-function LikeButton({ articleId }: { articleId: string }) {
+function LikeButton({ articleId, resource }: { articleId: string; resource: ContentResource }) {
   const [liked, setLiked] = useState(false);
   const toggle = () => {
     setLiked((v) => !v);
-    fetch(`/api/articles/${articleId}/like`, { method: liked ? "DELETE" : "POST", credentials: "include" }).catch(() => {});
+    fetch(`/api/${resource}/${articleId}/like`, { method: liked ? "DELETE" : "POST", credentials: "include" }).catch(() => {});
   };
   return (
     <button type="button" onClick={toggle}
@@ -382,7 +386,7 @@ function LikeButton({ articleId }: { articleId: string }) {
   );
 }
 
-function SaveBtn({ articleId }: { articleId: string }) {
+function SaveBtn({ articleId, resource }: { articleId: string; resource: ContentResource }) {
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -390,7 +394,7 @@ function SaveBtn({ articleId }: { articleId: string }) {
     if (busy) return;
     setBusy(true);
     try {
-      await fetch(`/api/articles/saved?id=${encodeURIComponent(articleId)}`, {
+      await fetch(`/api/${resource}/saved?id=${encodeURIComponent(articleId)}`, {
         method: saved ? "DELETE" : "POST",
         credentials: "include",
       });
@@ -435,47 +439,100 @@ function ShareBtn({ title }: { title: string }) {
   );
 }
 
-function RelatedArticles({ currentId, tag }: { currentId: string; tag: string }) {
-  const related = useMemo(() => Object.values(MOCK_ARTICLES).filter((a) => a.id !== currentId && a.tag === tag).slice(0, 3), [currentId, tag]);
-  const fallback = useMemo(() => Object.values(MOCK_ARTICLES).filter((a) => a.id !== currentId).slice(0, 3), [currentId]);
-  const items = related.length > 0 ? related : fallback;
+type RelatedItem = {
+  id: string;
+  tag: string;
+  date: string;
+  title: string;
+  excerpt: string;
+  cover: string;
+  readTime: string;
+};
+
+function useRelated(resource: ContentResource, currentId: string, tag: string): RelatedItem[] {
+  const [items, setItems] = useState<RelatedItem[] | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const params = new URLSearchParams({
+      tag, published: "true", locale: "en", order: "createdAt", direction: "desc", take: "4",
+    });
+    fetch(`/api/${resource}?${params.toString()}`)
+      .then(async (res) => (res.ok ? (await res.json()) as { items: ApiArticle[] } : null))
+      .then((data) => {
+        if (!active) return;
+        const list = (data?.items ?? [])
+          .filter((a) => a.id !== currentId)
+          .slice(0, 3)
+          .map((a) => ({
+            id: a.id,
+            tag: a.tag,
+            date: formatDateShort(a.createdAt),
+            title: a.title,
+            excerpt: a.content.replace(/^#.*$/m, "").replace(/[#*>`\-[\]()]/g, "").trim().slice(0, 140) + "…",
+            cover: a.cover,
+            readTime: `${computeReadMinutes(a)} min`,
+          }));
+        setItems(list);
+      })
+      .catch(() => { if (active) setItems([]); });
+    return () => { active = false; };
+  }, [resource, currentId, tag]);
+
+  const mockFallback = useMemo<RelatedItem[]>(() => {
+    const related = Object.values(MOCK_ARTICLES).filter((a) => a.id !== currentId && a.tag === tag);
+    const pool = related.length > 0 ? related : Object.values(MOCK_ARTICLES).filter((a) => a.id !== currentId);
+    return pool.slice(0, 3).map((a) => ({
+      id: a.id,
+      tag: a.tag,
+      date: a.date,
+      title: a.title,
+      excerpt: a.markdown.replace(/^#.*$/m, "").replace(/[#*>`\-[\]()]/g, "").trim().slice(0, 140) + "…",
+      cover: a.cover,
+      readTime: a.readTime,
+    }));
+  }, [currentId, tag]);
+
+  if (items === null) return [];
+  return items.length > 0 ? items : mockFallback;
+}
+
+function RelatedArticles({ currentId, tag, resource, basePath }: { currentId: string; tag: string; resource: ContentResource; basePath: string }) {
+  const items = useRelated(resource, currentId, tag);
   if (items.length === 0) return null;
   return (
     <section className="mt-14 border-t border-white/6 pt-10">
       <div className="mb-6 text-[11px] uppercase tracking-[0.2em] text-neutral-600">More to read</div>
       <div className="space-y-4">
-        {items.map((a) => {
-          const excerpt = a.markdown.replace(/^#.*$/m, "").replace(/[#*>`\-[\]()]/g, "").trim().slice(0, 140) + "…";
-          return (
-            <Link
-              key={a.id}
-              href={`/research/${a.id}`}
-              className="group flex gap-4 rounded-2xl border border-white/6 bg-white/2 p-4 transition-all hover:border-white/12 hover:bg-white/4"
-            >
-              <div className="relative h-24 w-36 shrink-0 overflow-hidden rounded-xl sm:h-28 sm:w-44">
-                <Image src={a.cover} alt={a.title} fill sizes="176px" className="object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
-              </div>
-              <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
-                <div>
-                  <div className="flex items-center gap-2 text-[11px] text-neutral-600">
-                    <Badge variant="tag">{a.tag}</Badge>
-                    <span className="text-neutral-700">·</span>
-                    <span>{a.date}</span>
-                  </div>
-                  <h3 className="mt-2 text-[15px] font-semibold leading-snug tracking-tight text-white line-clamp-2 group-hover:text-neutral-100">
-                    {a.title}
-                  </h3>
-                  <p className="mt-1.5 text-[13px] leading-[1.55] text-neutral-500 line-clamp-2 hidden sm:block">
-                    {excerpt}
-                  </p>
+        {items.map((a) => (
+          <Link
+            key={a.id}
+            href={`${basePath}/${a.id}`}
+            className="group flex gap-4 rounded-2xl border border-white/6 bg-white/2 p-4 transition-all hover:border-white/12 hover:bg-white/4"
+          >
+            <div className="relative h-24 w-36 shrink-0 overflow-hidden rounded-xl sm:h-28 sm:w-44">
+              <Image src={a.cover} alt={a.title} fill sizes="176px" className="object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+            </div>
+            <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
+              <div>
+                <div className="flex items-center gap-2 text-[11px] text-neutral-600">
+                  <Badge variant="tag">{a.tag}</Badge>
+                  <span className="text-neutral-700">·</span>
+                  <span>{a.date}</span>
                 </div>
-                <div className="mt-2 flex items-center gap-1 text-[11px] text-neutral-600">
-                  <Clock size={11} />{a.readTime} read
-                </div>
+                <h3 className="mt-2 text-[15px] font-semibold leading-snug tracking-tight text-white line-clamp-2 group-hover:text-neutral-100">
+                  {a.title}
+                </h3>
+                <p className="mt-1.5 text-[13px] leading-[1.55] text-neutral-500 line-clamp-2 hidden sm:block">
+                  {a.excerpt}
+                </p>
               </div>
-            </Link>
-          );
-        })}
+              <div className="mt-2 flex items-center gap-1 text-[11px] text-neutral-600">
+                <Clock size={11} />{a.readTime} read
+              </div>
+            </div>
+          </Link>
+        ))}
       </div>
     </section>
   );
@@ -504,29 +561,37 @@ function ArticleSkeleton() {
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-export default function ResearchPageClient({ id, backHref = "/research" }: { id: string; backHref?: string }) {
+type ArticlePageClientProps = {
+  id: string;
+  backHref?: string;
+  resource?: ContentResource;
+};
+
+export default function ArticlePageClient({ id, backHref = "/articles", resource = "articles" }: ArticlePageClientProps) {
   const [apiArticle, setApiArticle] = useState<ApiArticle | null>(null);
   const [status, setStatus]         = useState<"loading" | "ready" | "notfound">("loading");
   const articleRef                  = useRef<HTMLElement>(null);
 
-  const fallback = useMemo(() => MOCK_ARTICLES[id] ?? null, [id]);
+  // The mock fallback library only makes sense for the Articles reader —
+  // News has no equivalent mock set, so it always renders the real 404.
+  const fallback = useMemo(() => (resource === "articles" ? MOCK_ARTICLES[id] ?? null : null), [id, resource]);
 
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
     queueMicrotask(() => { if (!active) return; setStatus("loading"); setApiArticle(null); });
 
-    fetch(`/api/articles?id=${encodeURIComponent(id)}`, { signal: controller.signal })
+    fetch(`/api/${resource}?id=${encodeURIComponent(id)}`, { signal: controller.signal })
       .then(async (res) => { if (res.status === 404) return null; if (!res.ok) throw new Error(); return (await res.json()) as ApiArticle; })
       .then((data) => {
         if (!data) { setStatus("notfound"); return; }
         setApiArticle(data); setStatus("ready");
-        fetch(`/api/articles/${encodeURIComponent(id)}/view`, { method: "POST" }).catch(() => {});
+        fetch(`/api/${resource}/${encodeURIComponent(id)}/view`, { method: "POST" }).catch(() => {});
       })
       .catch((err) => { if ((err as { name?: string }).name === "AbortError") return; setStatus("notfound"); });
 
     return () => { active = false; controller.abort(); };
-  }, [id]);
+  }, [id, resource]);
 
   const viewArticle = useMemo<ViewArticle | null>(() => {
     if (apiArticle) return toViewArticleFromApi(apiArticle);
@@ -565,7 +630,7 @@ export default function ResearchPageClient({ id, backHref = "/research" }: { id:
       <main className="flex-1 bg-[#0f0f0f] text-white">
         <ReadingProgressBar />
         <div className="mx-auto max-w-2xl px-6 py-10">
-          <Link href={backHref} className="text-[13px] text-neutral-500 hover:text-neutral-200 transition-colors">← Research</Link>
+          <Link href={backHref} className="text-[13px] text-neutral-500 hover:text-neutral-200 transition-colors">← {resource === "news" ? "News" : "Articles"}</Link>
           {status === "loading" ? <div className="mt-8"><ArticleSkeleton /></div> : (
             <div className="mt-10 rounded-2xl border border-white/8 bg-white/2 p-8">
               <p className="text-[12px] uppercase tracking-[0.2em] text-neutral-500">Not found</p>
@@ -620,7 +685,7 @@ export default function ResearchPageClient({ id, backHref = "/research" }: { id:
 
         {/* Nav */}
         <div className="flex items-center justify-between gap-4">
-          <Link href={backHref} className="text-[13px] text-neutral-500 hover:text-neutral-200 transition-colors">← Research</Link>
+          <Link href={backHref} className="text-[13px] text-neutral-500 hover:text-neutral-200 transition-colors">← {resource === "news" ? "News" : "Articles"}</Link>
           <ShareBtn title={viewArticle.title} />
         </div>
 
@@ -633,6 +698,13 @@ export default function ResearchPageClient({ id, backHref = "/research" }: { id:
         <h1 className="mt-3 text-[2rem] font-semibold leading-[1.12] tracking-tight text-white sm:text-[2.4rem]">
           {viewArticle.title}
         </h1>
+
+        {/* Subtitle */}
+        {viewArticle.subtitle && (
+          <p className="mt-2 text-[16px] leading-7 text-neutral-400">
+            {viewArticle.subtitle}
+          </p>
+        )}
 
         {/* Author row */}
         <div className="mt-5 flex items-center gap-3">
@@ -659,13 +731,13 @@ export default function ResearchPageClient({ id, backHref = "/research" }: { id:
 
         {/* Engagement */}
         <div className="mt-5 flex items-center gap-3 pt-6">
-          <LikeButton articleId={viewArticle.id} />
-          <SaveBtn articleId={viewArticle.id} />
+          {resource === "articles" && <LikeButton articleId={viewArticle.id} resource={resource} />}
+          <SaveBtn articleId={viewArticle.id} resource={resource} />
           <ShareBtn title={viewArticle.title} />
         </div>
 
         {/* Related */}
-        <RelatedArticles currentId={viewArticle.id} tag={viewArticle.tag} />
+        <RelatedArticles currentId={viewArticle.id} tag={viewArticle.tag} resource={resource} basePath={backHref} />
 
       </div>
     </main>

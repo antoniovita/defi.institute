@@ -20,7 +20,7 @@ See `docs/product.md` for full positioning, business model, and user journeys.
 | Styling | TailwindCSS 4, shadcn/ui (radix-ui based) |
 | ORM | Prisma 7.5 + PostgreSQL (via `@prisma/adapter-pg`) |
 | Auth | Custom JWT (HMAC-SHA256) via `lib/session.ts`, stored in HTTP-only cookies |
-| Animations | Framer Motion / Motion |
+| Animations | Motion (`motion/react`) |
 
 ## Key commands
 ```bash
@@ -61,11 +61,14 @@ components/           Shared React components
   auth/               Auth-related components
 lib/                  Server-side utilities
   session.ts          Custom JWT implementation
-  auth.ts             Auth helpers
   currentUser.ts      getCurrentUser() server helper
   prisma.ts           Prisma client singleton
   password.ts         bcrypt helpers
   utils.ts            clsx/twMerge helpers
+  rateLimit.ts         In-memory fixed-window rate limiter
+  http/               Shared request parsing, guards, response helpers
+  services/           ContentService + adapters (Article/News)
+  controllers/        Thin request-parsing layer over services
 prisma/
   schema.prisma       Database schema
   seed.mjs            Seed script
@@ -88,7 +91,7 @@ tasks/                Task tracking (current / backlog / done)
 ## Coding conventions
 - No comments unless the WHY is non-obvious
 - Server components by default; add `"use client"` only when needed
-- API routes return `Response` (not `NextResponse`) when possible
+- API routes return `NextResponse` (via `NextResponse.json(...)`) consistently
 - Prefer `lib/prisma.ts` singleton — never instantiate PrismaClient directly
 - Images from `images.unsplash.com` are whitelisted in `next.config.ts`
 

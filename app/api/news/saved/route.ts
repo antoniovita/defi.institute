@@ -1,8 +1,9 @@
+import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/currentUser";
 import { getPrisma } from "@/lib/prisma";
 
 function unauth() {
-  return Response.json({ error: "Unauthorized" }, { status: 401 });
+  return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 }
 
 // GET /api/news/saved — list saved news for current user
@@ -44,7 +45,7 @@ export async function GET() {
     };
   });
 
-  return Response.json(items);
+  return NextResponse.json(items);
 }
 
 // POST /api/news/saved?id=<newsId>
@@ -54,11 +55,11 @@ export async function POST(req: Request) {
 
   const { searchParams } = new URL(req.url);
   const newsId = searchParams.get("id")?.trim();
-  if (!newsId) return Response.json({ error: "id is required" }, { status: 400 });
+  if (!newsId) return NextResponse.json({ error: "id is required" }, { status: 400 });
 
   const prisma = getPrisma();
   const exists = await prisma.news.findUnique({ where: { id: newsId }, select: { id: true } });
-  if (!exists) return Response.json({ error: "Not found" }, { status: 404 });
+  if (!exists) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   await prisma.savedNews.upsert({
     where: { userId_newsId: { userId: user.id, newsId } },
@@ -66,7 +67,7 @@ export async function POST(req: Request) {
     update: {},
   });
 
-  return Response.json({ ok: true });
+  return NextResponse.json({ ok: true });
 }
 
 // DELETE /api/news/saved?id=<newsId>
@@ -76,10 +77,10 @@ export async function DELETE(req: Request) {
 
   const { searchParams } = new URL(req.url);
   const newsId = searchParams.get("id")?.trim();
-  if (!newsId) return Response.json({ error: "id is required" }, { status: 400 });
+  if (!newsId) return NextResponse.json({ error: "id is required" }, { status: 400 });
 
   const prisma = getPrisma();
   await prisma.savedNews.deleteMany({ where: { userId: user.id, newsId } });
 
-  return Response.json({ ok: true });
+  return NextResponse.json({ ok: true });
 }

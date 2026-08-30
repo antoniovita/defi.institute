@@ -1,15 +1,16 @@
+import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/currentUser";
 
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) {
-    return Response.json({ ok: false, error: "unauthorized" }, { status: 401 });
+    return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
   }
   if (user.role !== "ADMIN") {
-    return Response.json({ ok: false, error: "forbidden" }, { status: 403 });
+    return NextResponse.json({ ok: false, error: "forbidden" }, { status: 403 });
   }
 
-  return Response.json(
+  return NextResponse.json(
     {
       ok: true,
       user,

@@ -36,7 +36,6 @@ model User {
   likedArticles ArticleLike[]
 
   savedNews SavedNews[]
-  likedNews NewsLike[]
 
   @@map("users")
 }
@@ -46,6 +45,7 @@ model NewsTranslation {
   locale String
 
   title              String
+  subtitle           String?
   content            String
   wordCount          Int    @default(0)
   readingTimeMinutes Int    @default(0)
@@ -76,12 +76,14 @@ model News {
   author   User   @relation("NewsAuthor", fields: [authorId], references: [id], onDelete: Cascade)
 
   savedBy SavedNews[]
-  likedBy NewsLike[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([authorId])
+  @@index([published, createdAt])
+  @@index([published, tag])
+  @@index([published, views])
   @@map("news")
 }
 
@@ -106,6 +108,9 @@ model Article {
   updatedAt DateTime @updatedAt
 
   @@index([authorId])
+  @@index([published, createdAt])
+  @@index([published, tag])
+  @@index([published, views])
   @@map("articles")
 }
 
@@ -166,17 +171,4 @@ model SavedNews {
   @@id([userId, newsId])
   @@index([newsId])
   @@map("saved_news")
-}
-
-model NewsLike {
-  userId    String   @db.Uuid
-  newsId    String   @db.Uuid
-  createdAt DateTime @default(now())
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  news News @relation(fields: [newsId], references: [id], onDelete: Cascade)
-
-  @@id([userId, newsId])
-  @@index([newsId])
-  @@map("news_likes")
 }

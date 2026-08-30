@@ -18,6 +18,8 @@ import {
 import { useEffect, useMemo, useState } from "react";
 
 import { cn } from "@/lib/utils";
+import { Card } from "@/components/ui/Card";
+import { CardHeader } from "@/components/ui/CardHeader";
 
 type ApiUser = {
   id: string;
@@ -34,19 +36,19 @@ type LoadState =
   | { status: "error" };
 
 type AccountSection =
-  | "dados"
-  | "seguranca"
-  | "sessoes"
-  | "notificacoes"
-  | "pagamentos"
-  | "tema-idioma";
+  | "profile"
+  | "security"
+  | "sessions"
+  | "notifications"
+  | "billing"
+  | "theme-language";
 
 type ThemeMode = "dark" | "light";
 type LanguageOption = { code: string; label: string; name: string };
 
 const LANGUAGES: LanguageOption[] = [
-  { code: "pt", label: "PT", name: "Português" },
   { code: "en", label: "EN", name: "English" },
+  { code: "pt", label: "PT", name: "Português" },
   { code: "es", label: "ES", name: "Español" },
   { code: "fr", label: "FR", name: "Français" },
 ];
@@ -81,7 +83,7 @@ export default function AccountPage() {
   const router = useRouter();
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [logoutBusy, setLogoutBusy] = useState(false);
-  const [section, setSection] = useState<AccountSection>("dados");
+  const [section, setSection] = useState<AccountSection>("profile");
   const [theme, setTheme] = useState<ThemeMode>("dark");
   const [language, setLanguage] = useState<LanguageOption>(LANGUAGES[0]);
 
@@ -128,7 +130,7 @@ export default function AccountPage() {
         applyTheme(dbTheme);
         try { window.localStorage.setItem("theme", dbTheme); } catch {}
 
-        const dbLocale = u.locale ?? "pt";
+        const dbLocale = u.locale ?? "en";
         const found = LANGUAGES.find((l) => l.code === dbLocale) ?? LANGUAGES[0];
         setLanguage(found);
         try { window.localStorage.setItem("language", found.code); } catch {}
@@ -146,12 +148,12 @@ export default function AccountPage() {
     const hash = typeof window !== "undefined" ? window.location.hash : "";
     const key = hash.replace(/^#/, "");
     if (
-      key === "dados" ||
-      key === "seguranca" ||
-      key === "sessoes" ||
-      key === "notificacoes" ||
-      key === "pagamentos" ||
-      key === "tema-idioma"
+      key === "profile" ||
+      key === "security" ||
+      key === "sessions" ||
+      key === "notifications" ||
+      key === "billing" ||
+      key === "theme-language"
     ) {
       setSection(key);
     }
@@ -188,56 +190,23 @@ export default function AccountPage() {
     label: string;
     icon: React.ReactNode;
   }> = [
-    { key: "dados", label: "Dados", icon: <UserCircle size={16} /> },
-    { key: "seguranca", label: "Segurança", icon: <Fingerprint size={16} /> },
-    { key: "sessoes", label: "Sessões", icon: <Laptop size={16} /> },
-    { key: "notificacoes", label: "Notificações", icon: <Bell size={16} /> },
-    { key: "pagamentos", label: "Pagamentos", icon: <CreditCard size={16} /> },
-    { key: "tema-idioma", label: "Tema e idioma", icon: <Languages size={16} /> },
+    { key: "profile", label: "Profile", icon: <UserCircle size={16} /> },
+    { key: "security", label: "Security", icon: <Fingerprint size={16} /> },
+    { key: "sessions", label: "Sessions", icon: <Laptop size={16} /> },
+    { key: "notifications", label: "Notifications", icon: <Bell size={16} /> },
+    { key: "billing", label: "Billing", icon: <CreditCard size={16} /> },
+    { key: "theme-language", label: "Theme & language", icon: <Languages size={16} /> },
   ];
-
-  const sectionMeta = useMemo(() => {
-    const map: Record<
-      AccountSection,
-      { title: string; description: string }
-    > = {
-      dados: {
-        title: "Dados",
-        description: "Informações básicas do seu perfil e status da sessão.",
-      },
-      seguranca: {
-        title: "Segurança",
-        description: "Senha, recomendações e controles de proteção.",
-      },
-      sessoes: {
-        title: "Sessões",
-        description: "Dispositivos e sessões ativas (em breve).",
-      },
-      notificacoes: {
-        title: "Notificações",
-        description: "Preferências de avisos e comunicados (em breve).",
-      },
-      pagamentos: {
-        title: "Pagamentos",
-        description: "Plano, faturas e métodos de pagamento (em breve).",
-      },
-      "tema-idioma": {
-        title: "Tema e idioma",
-        description: "Personalize aparência e linguagem do app.",
-      },
-    };
-    return map[section];
-  }, [section]);
 
   return (
     <main className="flex-1 bg-[#0f0f0f] text-white">
-      <section className="mx-auto max-w-6xl px-6 pt-10 pb-14">
+      <section className="mx-auto max-w-6xl px-6 py-10">
         <div className="grid gap-10 lg:grid-cols-[260px_1fr] lg:items-start">
           <aside className="lg:sticky lg:top-24">
             <div className="rounded-2xl border border-white/[0.07] bg-white/2 p-4">
               <div className="px-3 py-2">
                 <div className="text-[11px] uppercase tracking-[0.2em] text-neutral-500">
-                  Conta
+                  Account
                 </div>
                 <div className="mt-2 flex items-center gap-2 text-[14px] font-medium">
                   <UserCircle size={16} className="text-neutral-400" />
@@ -292,7 +261,7 @@ export default function AccountPage() {
                   >
                     <span className="flex items-center gap-2">
                       <LogOut size={16} className="text-neutral-400" />
-                      Sair
+                      Sign out
                     </span>
                     <span className="text-neutral-700">→</span>
                   </button>
@@ -303,7 +272,7 @@ export default function AccountPage() {
                   >
                     <span className="flex items-center gap-2">
                       <Shield size={16} className="text-neutral-400" />
-                      Entrar
+                      Sign in
                     </span>
                     <span className="text-neutral-700">→</span>
                   </Link>
@@ -313,78 +282,67 @@ export default function AccountPage() {
           </aside>
 
           <div>
-            <div className="border-b border-white/6 pb-6">
-              <p className="text-[11px] uppercase tracking-[0.2em] text-neutral-500">
-                {sectionMeta.title}
-              </p>
-              <p className="mt-3 max-w-2xl text-[15px] leading-7 text-neutral-400">
-                {sectionMeta.description}
-              </p>
-            </div>
-
             {state.status === "loading" ? (
-              <div className="mt-8 rounded-2xl border border-white/[0.07] bg-white/2 p-6">
+              <Card className="p-5">
                 <div className="h-5 w-40 rounded bg-white/10" />
                 <div className="mt-4 grid gap-2">
                   <div className="h-4 w-72 rounded bg-white/10" />
                   <div className="h-4 w-56 rounded bg-white/10" />
                 </div>
-              </div>
+              </Card>
             ) : null}
 
             {state.status === "unauthorized" ? (
-              <div className="mt-8 rounded-2xl border border-white/[0.07] bg-white/2 p-6">
+              <Card className="p-5">
                 <div className="flex items-start gap-3">
                   <Shield size={18} className="mt-0.5 text-neutral-400" />
                   <div>
                     <div className="text-[13px] font-medium text-white">
-                      Área reservada
+                      Restricted area
                     </div>
                     <p className="mt-2 text-[13px] leading-6 text-neutral-400">
-                      Faça login para acessar sua conta.
+                      Sign in to access your account.
                     </p>
                     <div className="mt-4 flex flex-wrap gap-2">
                       <Link
                         href={loginHref}
                         className="inline-flex h-10 items-center justify-center rounded-xl border border-white/[0.10] bg-white/8 px-4 text-[13px] font-medium text-white transition-colors hover:bg-white/10 active:translate-y-px"
                       >
-                        Entrar
+                        Sign in
                       </Link>
                       <Link
-                        href="/research"
+                        href="/articles"
                         className="inline-flex h-10 items-center justify-center rounded-xl border border-white/[0.07] bg-white/2 px-4 text-[13px] text-neutral-300 transition-colors hover:bg-white/6 hover:text-white active:translate-y-px"
                       >
-                        Ver artigos
+                        Browse articles
                       </Link>
                     </div>
                   </div>
                 </div>
-              </div>
+              </Card>
             ) : null}
 
             {state.status === "error" ? (
-              <div className="mt-8 rounded-2xl border border-red-500/20 bg-red-500/10 p-6">
+              <Card className="border-red-500/20 bg-red-500/10 p-5">
                 <div className="text-[13px] font-medium text-red-100">
-                  Não foi possível carregar sua conta
+                  Couldn&apos;t load your account
                 </div>
                 <p className="mt-2 text-[13px] leading-6 text-red-200/80">
-                  Tente recarregar a página.
+                  Try reloading the page.
                 </p>
-              </div>
+              </Card>
             ) : null}
 
             {state.status === "ready" ? (
-              <div className="mt-8 grid gap-4">
-                {section === "dados" ? (
-                  <>
-                    <div className="rounded-2xl border border-white/[0.07] bg-white/2 p-6">
-                      <div className="flex items-start gap-3">
+              <div>
+                {section === "profile" ? (
+                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                    <Card className="p-5">
+                      <CardHeader label="Profile" />
+                      <div className="mt-4 flex items-start gap-3">
                         <UserCircle size={18} className="mt-0.5 text-neutral-400" />
                         <div>
-                          <div className="text-[12px] uppercase tracking-[0.2em] text-neutral-500">
-                            Perfil
-                          </div>
-                          <div className="mt-2 text-[18px] font-semibold tracking-tight text-white">
+                          <div className="text-[18px] font-semibold tracking-tight text-white">
                             @{state.user.username}
                           </div>
                           <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-neutral-500">
@@ -394,103 +352,81 @@ export default function AccountPage() {
                           </div>
                         </div>
                       </div>
-                    </div>
+                    </Card>
 
-                    <div className="rounded-2xl border border-white/[0.07] bg-white/2 p-6">
-                      <div className="flex items-start gap-3">
+                    <Card className="p-5">
+                      <CardHeader label="Session" />
+                      <div className="mt-4 flex items-start gap-3">
                         <BadgeCheck size={18} className="mt-0.5 text-neutral-400" />
-                        <div>
-                          <div className="text-[12px] uppercase tracking-[0.2em] text-neutral-500">
-                            Sessão
-                          </div>
-                          <p className="mt-3 text-[14px] leading-7 text-neutral-400">
-                            Sessão via cookie httpOnly. Em breve: sessões ativas e histórico.
-                          </p>
-                        </div>
+                        <p className="text-[14px] leading-7 text-neutral-400">
+                          Session via httpOnly cookie. Coming soon: active sessions and history.
+                        </p>
                       </div>
-                    </div>
-                  </>
+                    </Card>
+                  </div>
                 ) : null}
 
-                {section === "seguranca" ? (
-                  <div className="rounded-2xl border border-white/[0.07] bg-white/2 p-6">
-                    <div className="flex items-start gap-3">
+                {section === "security" ? (
+                  <Card className="p-5">
+                    <CardHeader label="Security" />
+                    <div className="mt-4 flex items-start gap-3">
                       <Fingerprint size={18} className="mt-0.5 text-neutral-400" />
-                      <div>
-                        <div className="text-[12px] uppercase tracking-[0.2em] text-neutral-500">
-                          Segurança
-                        </div>
-                        <p className="mt-3 text-[14px] leading-7 text-neutral-400">
-                          Em breve: troca de senha, recomendações e controles avançados.
-                        </p>
-                      </div>
+                      <p className="text-[14px] leading-7 text-neutral-400">
+                        Coming soon: password change, recommendations and advanced controls.
+                      </p>
                     </div>
-                  </div>
+                  </Card>
                 ) : null}
 
-                {section === "sessoes" ? (
-                  <div className="rounded-2xl border border-white/[0.07] bg-white/2 p-6">
-                    <div className="flex items-start gap-3">
+                {section === "sessions" ? (
+                  <Card className="p-5">
+                    <CardHeader label="Sessions" />
+                    <div className="mt-4 flex items-start gap-3">
                       <Laptop size={18} className="mt-0.5 text-neutral-400" />
-                      <div>
-                        <div className="text-[12px] uppercase tracking-[0.2em] text-neutral-500">
-                          Sessões
-                        </div>
-                        <p className="mt-3 text-[14px] leading-7 text-neutral-400">
-                          Em breve: sessões ativas por dispositivo e opção de encerrar.
-                        </p>
-                      </div>
+                      <p className="text-[14px] leading-7 text-neutral-400">
+                        Coming soon: active sessions per device with the option to sign them out.
+                      </p>
                     </div>
-                  </div>
+                  </Card>
                 ) : null}
 
-                {section === "notificacoes" ? (
-                  <div className="rounded-2xl border border-white/[0.07] bg-white/2 p-6">
-                    <div className="flex items-start gap-3">
+                {section === "notifications" ? (
+                  <Card className="p-5">
+                    <CardHeader label="Notifications" />
+                    <div className="mt-4 flex items-start gap-3">
                       <Bell size={18} className="mt-0.5 text-neutral-400" />
-                      <div>
-                        <div className="text-[12px] uppercase tracking-[0.2em] text-neutral-500">
-                          Notificações
-                        </div>
-                        <p className="mt-3 text-[14px] leading-7 text-neutral-400">
-                          Em breve: preferências de alertas, comunicados e newsletters.
-                        </p>
-                      </div>
+                      <p className="text-[14px] leading-7 text-neutral-400">
+                        Coming soon: alert, announcement and newsletter preferences.
+                      </p>
                     </div>
-                  </div>
+                  </Card>
                 ) : null}
 
-                {section === "pagamentos" ? (
-                  <div className="rounded-2xl border border-white/[0.07] bg-white/2 p-6">
-                    <div className="flex items-start gap-3">
+                {section === "billing" ? (
+                  <Card className="p-5">
+                    <CardHeader label="Billing" />
+                    <div className="mt-4 flex items-start gap-3">
                       <CreditCard size={18} className="mt-0.5 text-neutral-400" />
-                      <div>
-                        <div className="text-[12px] uppercase tracking-[0.2em] text-neutral-500">
-                          Pagamentos
-                        </div>
-                        <p className="mt-3 text-[14px] leading-7 text-neutral-400">
-                          Em breve: plano, faturas e métodos de pagamento.
-                        </p>
-                      </div>
+                      <p className="text-[14px] leading-7 text-neutral-400">
+                        Coming soon: plan, invoices and payment methods.
+                      </p>
                     </div>
-                  </div>
+                  </Card>
                 ) : null}
 
-                {section === "tema-idioma" ? (
-                  <>
-                    <div className="rounded-2xl border border-white/[0.07] bg-white/2 p-6">
-                      <div className="flex items-start gap-3">
+                {section === "theme-language" ? (
+                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                    <Card className="p-5">
+                      <CardHeader label="Theme" />
+                      <div className="mt-4 flex items-start gap-3">
                         {theme === "dark" ? (
                           <Sun size={18} className="mt-0.5 text-neutral-400" />
                         ) : (
                           <Moon size={18} className="mt-0.5 text-neutral-400" />
                         )}
                         <div className="flex-1">
-                          <div className="text-[12px] uppercase tracking-[0.2em] text-neutral-500">
-                            Tema
-                          </div>
-                          <p className="mt-3 text-[14px] leading-7 text-neutral-400">
-                            Escolha entre modo escuro e claro.
+                          <p className="text-[14px] leading-7 text-neutral-400">
+                            Choose between dark and light mode.
                           </p>
                           <div className="mt-4 flex flex-wrap gap-2">
                             {(["dark", "light"] as ThemeMode[]).map((opt) => {
@@ -519,17 +455,15 @@ export default function AccountPage() {
                           </div>
                         </div>
                       </div>
-                    </div>
+                    </Card>
 
-                    <div className="rounded-2xl border border-white/[0.07] bg-white/2 p-6">
-                      <div className="flex items-start gap-3">
+                    <Card className="p-5">
+                      <CardHeader label="Language" />
+                      <div className="mt-4 flex items-start gap-3">
                         <Languages size={18} className="mt-0.5 text-neutral-400" />
                         <div className="flex-1">
-                          <div className="text-[12px] uppercase tracking-[0.2em] text-neutral-500">
-                            Idioma
-                          </div>
-                          <p className="mt-3 text-[14px] leading-7 text-neutral-400">
-                            Ajusta rótulos e preferências do app.
+                          <p className="text-[14px] leading-7 text-neutral-400">
+                            Adjusts labels and app preferences.
                           </p>
                           <div className="mt-4 grid gap-2 sm:grid-cols-2">
                             {LANGUAGES.map((opt) => {
@@ -560,8 +494,8 @@ export default function AccountPage() {
                           </div>
                         </div>
                       </div>
-                    </div>
-                  </>
+                    </Card>
+                  </div>
                 ) : null}
               </div>
             ) : null}

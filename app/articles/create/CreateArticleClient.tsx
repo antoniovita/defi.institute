@@ -49,7 +49,7 @@ export function CreateArticleClient() {
         body: JSON.stringify({ ...form, published, locale: "pt" }),
       });
       if (!res.ok) { const e = await res.json() as { error?: string }; setError(e.error ?? "Error saving"); setConfirmOpen(false); return; }
-      router.push("/research");
+      router.push("/articles");
     } finally {
       setSaving(false);
     }
@@ -58,7 +58,7 @@ export function CreateArticleClient() {
   return (
     <main className="flex-1 bg-[#0f0f0f] text-white">
       <div className="mx-auto max-w-5xl px-6 pt-10 pb-20">
-        <Btn href="/research" variant="ghost" size="sm" className="-ml-2">
+        <Btn href="/articles" variant="ghost" size="sm" className="-ml-2">
           <ArrowLeft size={14} /> Go back
         </Btn>
 

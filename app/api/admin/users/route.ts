@@ -1,13 +1,14 @@
+import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/currentUser";
 import { getPrisma } from "@/lib/prisma";
 
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) {
-    return Response.json({ ok: false, error: "unauthorized" }, { status: 401 });
+    return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
   }
   if (user.role !== "ADMIN") {
-    return Response.json({ ok: false, error: "forbidden" }, { status: 403 });
+    return NextResponse.json({ ok: false, error: "forbidden" }, { status: 403 });
   }
 
   const prisma = getPrisma();
@@ -24,5 +25,5 @@ export async function GET() {
     take: 200,
   });
 
-  return Response.json({ ok: true, users }, { status: 200 });
+  return NextResponse.json({ ok: true, users }, { status: 200 });
 }

@@ -1,42 +1,33 @@
+import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { getPrisma } from "@/lib/prisma";
 import { verifyPassword } from "@/lib/password";
 import { createSessionToken } from "@/lib/session";
+import { readStringFields } from "@/lib/http/parsing";
+import { checkRateLimit } from "@/lib/rateLimit";
 
-async function readCredentials(
-  request: Request
-): Promise<{ username?: string; password?: string }> {
-  const contentType = request.headers.get("content-type") ?? "";
-
-  if (contentType.includes("application/json")) {
-    const body = (await request.json()) as unknown;
-    if (!body || typeof body !== "object") return {};
-    const record = body as Record<string, unknown>;
-    return {
-      username: typeof record.username === "string" ? record.username : undefined,
-      password: typeof record.password === "string" ? record.password : undefined,
-    };
-  }
-
-  if (contentType.includes("application/x-www-form-urlencoded")) {
-    const form = await request.formData();
-    const username = form.get("username");
-    const password = form.get("password");
-    return {
-      username: typeof username === "string" ? username : undefined,
-      password: typeof password === "string" ? password : undefined,
-    };
-  }
-
-  return {};
+function clientIp(request: Request) {
+  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
 }
 
 export async function POST(request: Request) {
-  const { username, password } = await readCredentials(request);
+  const { username, password } = await readStringFields(request, ["username", "password"]);
   if (!username || !password) {
-    return Response.json(
+    return NextResponse.json(
       { ok: false, error: "missing_credentials" },
       { status: 400 }
+    );
+  }
+
+  const ip = clientIp(request);
+  const rl = checkRateLimit(`login:${ip}:${username.toLowerCase()}`, {
+    limit: 5,
+    windowMs: 5 * 60_000,
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { ok: false, error: "rate_limited" },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSeconds) } }
     );
   }
 
@@ -47,7 +38,7 @@ export async function POST(request: Request) {
   });
 
   if (!user) {
-    return Response.json(
+    return NextResponse.json(
       { ok: false, error: "invalid_credentials" },
       { status: 401 }
     );
@@ -55,7 +46,7 @@ export async function POST(request: Request) {
 
   const ok = await verifyPassword(password, user.passwordHash);
   if (!ok) {
-    return Response.json(
+    return NextResponse.json(
       { ok: false, error: "invalid_credentials" },
       { status: 401 }
     );
@@ -71,7 +62,7 @@ export async function POST(request: Request) {
       { ttlSeconds: Number.isFinite(ttlSeconds) ? ttlSeconds : 604800 }
     );
   } catch {
-    return Response.json(
+    return NextResponse.json(
       { ok: false, error: "server_misconfigured" },
       { status: 500 }
     );
@@ -88,6 +79,6 @@ export async function POST(request: Request) {
     maxAge: Number.isFinite(ttlSeconds) ? ttlSeconds : 604800,
   });
 
-  return Response.json({ ok: true }, { status: 200 });
+  return NextResponse.json({ ok: true }, { status: 200 });
 }
 

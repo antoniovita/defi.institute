@@ -4,8 +4,7 @@ import "swiper/css";
 import "swiper/css/navigation";
 import "swiper/css/pagination";
 
-import { NavBar } from "@/components/NavBar";
-import { Footer } from "@/components/Footer";
+import { AppShell } from "@/components/AppShell";
 
 export const metadata: Metadata = {
   title: "Cofano",
@@ -22,10 +21,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="h-full antialiased font-sans">
       <body className="min-h-full flex flex-col bg-[#0f0f0f]">
-        <NavBar />
-        {children}
-        {modal}
-        <Footer />
+        <AppShell modal={modal}>{children}</AppShell>
       </body>
     </html>
   );

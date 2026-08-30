@@ -19,7 +19,7 @@ export async function getCurrentUser() {
   const prisma = getPrisma();
   const user = await prisma.user.findUnique({
     where: { id: verified.user.id },
-    select: { id: true, username: true, role: true },
+    select: { id: true, username: true, role: true, locale: true },
   });
 
   return user;

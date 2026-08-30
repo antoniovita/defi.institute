@@ -2,10 +2,8 @@
 
 import { useState } from "react";
 import {
-  AlertTriangle,
   TrendingDown,
   TrendingUp,
-  Wallet,
 } from "lucide-react";
 import {
   AreaChart,
@@ -24,8 +22,8 @@ import {
 import Marquee from "react-fast-marquee";
 
 import { Badge } from "@/components/ui/Badge";
-import { Btn } from "@/components/ui/Btn";
 import { Card } from "@/components/ui/Card";
+import { CardHeader } from "@/components/ui/CardHeader";
 import { cn } from "@/lib/utils";
 
 // ─── Mock data ────────────────────────────────────────────────────────────────
@@ -103,6 +101,26 @@ const STABLECOINS: Stablecoin[] = [
     liquidity: "$0.1B", liquidityPct: -2.4, risk: "warn",
     pegHistory: [{ t:"1",v:0.999},{t:"2",v:0.998},{t:"3",v:0.997},{t:"4",v:0.998},{t:"5",v:0.999},{t:"6",v:0.998},{t:"7",v:0.998}],
   },
+  {
+    symbol: "LUSD", peg: 1.002, supply: "$0.3B", supplyPct: 0.6,
+    liquidity: "$0.09B", liquidityPct: 0.8, risk: "ok",
+    pegHistory: [{ t:"1",v:1.000},{t:"2",v:1.001},{t:"3",v:1.002},{t:"4",v:1.001},{t:"5",v:1.002},{t:"6",v:1.003},{t:"7",v:1.002}],
+  },
+  {
+    symbol: "GHO", peg: 0.996, supply: "$0.2B", supplyPct: 3.8,
+    liquidity: "$0.05B", liquidityPct: 2.1, risk: "warn",
+    pegHistory: [{ t:"1",v:0.999},{t:"2",v:0.998},{t:"3",v:0.997},{t:"4",v:0.995},{t:"5",v:0.994},{t:"6",v:0.995},{t:"7",v:0.996}],
+  },
+  {
+    symbol: "PYUSD", peg: 1.000, supply: "$0.9B", supplyPct: 1.4,
+    liquidity: "$0.12B", liquidityPct: 4.2, risk: "ok",
+    pegHistory: [{ t:"1",v:1.000},{t:"2",v:1.000},{t:"3",v:1.001},{t:"4",v:1.000},{t:"5",v:0.999},{t:"6",v:1.000},{t:"7",v:1.000}],
+  },
+  {
+    symbol: "crvUSD", peg: 0.999, supply: "$0.15B", supplyPct: -0.9,
+    liquidity: "$0.04B", liquidityPct: -1.6, risk: "ok",
+    pegHistory: [{ t:"1",v:1.000},{t:"2",v:1.000},{t:"3",v:0.999},{t:"4",v:0.998},{t:"5",v:0.999},{t:"6",v:1.000},{t:"7",v:0.999}],
+  },
 ];
 
 // Lending Markets
@@ -141,6 +159,21 @@ const LENDING_MARKETS: LendingMarket[] = [
     protocol: "Compound", asset: "USDT", utilization: 77,
     supplyApy: "4.8%", borrowApy: "7.1%", risk: "warn",
     utilHistory: [{ t:"1",v:69},{t:"2",v:71},{t:"3",v:74},{t:"4",v:75},{t:"5",v:76},{t:"6",v:77},{t:"7",v:77}],
+  },
+  {
+    protocol: "Euler", asset: "wstETH", utilization: 58,
+    supplyApy: "2.4%", borrowApy: "3.6%", risk: "ok",
+    utilHistory: [{ t:"1",v:52},{t:"2",v:54},{t:"3",v:55},{t:"4",v:56},{t:"5",v:57},{t:"6",v:58},{t:"7",v:58}],
+  },
+  {
+    protocol: "Fluid", asset: "USDC", utilization: 88,
+    supplyApy: "6.1%", borrowApy: "8.9%", risk: "danger",
+    utilHistory: [{ t:"1",v:80},{t:"2",v:82},{t:"3",v:84},{t:"4",v:85},{t:"5",v:86},{t:"6",v:87},{t:"7",v:88}],
+  },
+  {
+    protocol: "Morpho", asset: "wstETH", utilization: 66,
+    supplyApy: "2.9%", borrowApy: "4.1%", risk: "ok",
+    utilHistory: [{ t:"1",v:60},{t:"2",v:62},{t:"3",v:63},{t:"4",v:64},{t:"5",v:65},{t:"6",v:66},{t:"7",v:66}],
   },
 ];
 
@@ -201,37 +234,9 @@ const TOP_COINS: TopCoin[] = [
   { rank: 20, symbol: "APT",   name: "Aptos",          category: ["L1"],         price: "$9.84",      pct24h:  3.41, pct7d: 11.20, marketCap: "$4.3B",   volume24h: "$0.5B",  circulatingSupply: "437.0M APT",  dominance:  0.17, ath: "$19.92",       athDistancePct: -50.6, sparkline: [{v:7.8},{v:8.2},{v:8.0},{v:8.8},{v:9.2},{v:9.6},{v:9.84}] },
 ];
 
-// Stress Events
-type StressEvent = {
-  id: string;
-  date: string;
-  type: "exploit" | "depeg" | "liquidation" | "liquidity";
-  title: string;
-  severity: RiskLevel;
-  detail: string;
-};
-const STRESS_EVENTS: StressEvent[] = [
-  { id: "e-1", date: "Apr 12, 2026", type: "liquidation", title: "ETH cascade — $142M liquidated in 4h",         severity: "danger", detail: "ETH dropped 11% in under 2h, triggering cascading liquidations on Aave and Morpho." },
-  { id: "e-2", date: "Apr 8, 2026",  type: "depeg",       title: "USDe depegged to $0.991 during sell pressure", severity: "warn",   detail: "Sell pressure on secondary markets pushed USDe below peg briefly before restoring." },
-  { id: "e-3", date: "Apr 3, 2026",  type: "liquidity",   title: "Curve 3pool: $200M TVL withdrawn in 48h",      severity: "warn",   detail: "Large LP exits ahead of rate rebalancing reduced pool depth and increased slippage." },
-  { id: "e-4", date: "Mar 28, 2026", type: "exploit",     title: "Minor protocol — $1.2M oracle manipulation",   severity: "danger", detail: "A low-TVL protocol suffered a price oracle manipulation; drained within a single block." },
-];
-
-const EVENT_TYPE_LABEL: Record<StressEvent["type"], string> = {
-  exploit: "Exploit", depeg: "Depeg", liquidation: "Liquidation", liquidity: "Liquidity",
-};
-
 const COIN_CATEGORIES: CoinCategory[] = ["All", "DeFi", "Stablecoins", "L1", "L2"];
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
-
-function SectionLabel({ label }: { label: string }) {
-  return (
-    <div className="mb-4 text-[11px] uppercase tracking-[0.2em] text-neutral-500">
-      {label}
-    </div>
-  );
-}
 
 function Delta({ pct }: { pct: number }) {
   const up = pct >= 0;
@@ -284,122 +289,171 @@ export default function MarketsPage() {
   return (
     <main className="flex-1 bg-[#0f0f0f] text-white">
 
-      <div className="mx-auto max-w-6xl px-6 pt-14 pb-20 space-y-12">
+      <div className="mx-auto max-w-6xl px-6 py-10 space-y-4">
 
-        {/* ── Fear & Greed ────────────────────────────────────────────────── */}
+        {/* ── Price Ticker ────────────────────────────────────────────────── */}
         <section>
-          <SectionLabel label="Fear & Greed — 30d" />
-          <Card className="p-5">
-            <div className="mb-2 flex items-end justify-between">
-              <div>
-                <div className="font-mono text-[2.8rem] font-semibold leading-none text-white">72</div>
-                <div className="mt-1 text-[11px] text-neutral-500">Greed Rate</div>
-              </div>
-              <div className="mb-12">
-                <Badge variant="risk" level="warn">Medium Greed</Badge>
-              </div>
-            </div>
-            <ResponsiveContainer width="100%" height={140}>
-              <AreaChart data={FEAR_GREED_HISTORY} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
-                <defs>
-                  <linearGradient id="fgGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#fbbf24" stopOpacity={0.18} />
-                    <stop offset="100%" stopColor="#fbbf24" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <XAxis dataKey="day" tick={{ fill: "#525252", fontSize: 10 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
-                <YAxis domain={[0, 100]} hide />
-                <Tooltip
-                  contentStyle={{ background: "#1a1a1a", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 8, fontSize: 12 }}
-                  labelStyle={{ color: "#737373" }}
-                  itemStyle={{ color: "#fbbf24" }}
-                  formatter={(v) => [v, "Fear & Greed"]}
-                />
-                <ReferenceLine y={50} stroke="rgba(255,255,255,0.06)" strokeDasharray="4 4" />
-                <Area type="monotone" dataKey="score" stroke="#fbbf24" strokeWidth={2} fill="url(#fgGrad)" dot={false} />
-              </AreaChart>
-            </ResponsiveContainer>
+          <Card className="overflow-hidden py-3">
+            <Marquee speed={32} gradient gradientColor="#0f0f0f" gradientWidth={48}>
+              {PRICE_TICKER.map((t, i) => (
+                <div key={`${t.label}-${i}`} className="flex items-center gap-2 whitespace-nowrap px-6">
+                  <span className="text-[11px] font-medium text-neutral-400">{t.label}</span>
+                  <span className="font-mono text-[13px] font-semibold text-white">{t.value}</span>
+                  {t.label2 && (
+                    <span className="text-[10px] text-neutral-600">{t.label2}</span>
+                  )}
+                  {!t.neutral && (
+                    <span className={cn("flex items-center gap-0.5 font-mono text-[11px]", t.pct >= 0 ? "text-emerald-400" : "text-red-400")}>
+                      {t.pct >= 0 ? <TrendingUp size={10} /> : <TrendingDown size={10} />}
+                      {t.pct >= 0 ? "+" : ""}{t.pct.toFixed(2)}%
+                    </span>
+                  )}
+                </div>
+              ))}
+            </Marquee>
           </Card>
         </section>
 
-        {/* ── Stablecoin Monitor ──────────────────────────────────────────── */}
+        {/* ── Fear & Greed ────────────────────────────────────────────────── */}
         <section>
-          <SectionLabel label="Stablecoin Monitor — peg 7d" />
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-            {STABLECOINS.map((s) => (
-              <Card key={s.symbol} className="p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <span className="font-mono text-[15px] font-semibold text-white">{s.symbol}</span>
-                  <Badge variant="risk" level={s.risk} />
-                </div>
-                <div className="mt-3 font-mono text-[22px] font-semibold text-white leading-none">
-                  ${s.peg.toFixed(3)}
-                </div>
-                <div className="mt-0.5 text-[10px] text-neutral-600 uppercase tracking-[0.15em]">peg</div>
-                <div className="my-3">
-                  <PegSpark data={s.pegHistory} risk={s.risk} />
-                </div>
-                <div className="grid grid-cols-2 gap-2 border-t border-white/5 pt-3">
-                  <div>
-                    <div className="text-[10px] text-neutral-600 uppercase tracking-[0.12em]">Supply</div>
-                    <div className="mt-0.5 font-mono text-[12px] text-neutral-300">{s.supply}</div>
-                    <Delta pct={s.supplyPct} />
-                  </div>
-                  <div>
-                    <div className="text-[10px] text-neutral-600 uppercase tracking-[0.12em]">Liquidity</div>
-                    <div className="mt-0.5 font-mono text-[12px] text-neutral-300">{s.liquidity}</div>
-                    <Delta pct={s.liquidityPct} />
-                  </div>
-                </div>
-              </Card>
-            ))}
-          </div>
+          <Card className="p-6 sm:p-7">
+            <div className="text-[11px] uppercase tracking-[0.18em] text-neutral-500">Fear &amp; Greed</div>
+            <div className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-2">
+              <span
+                className="font-mono font-semibold leading-none tracking-tight text-white"
+                style={{ fontSize: "clamp(1.5rem, 8vw, 2.0rem)" }}
+              >
+                72
+              </span>
+              <Badge variant="risk" level="warn">Medium Greed</Badge>
+            </div>
+            <div>
+              <ResponsiveContainer width="100%" height={180}>
+                <AreaChart data={FEAR_GREED_HISTORY} margin={{ top: 10, right: 4, bottom: 0, left: 0 }}>
+                  <defs>
+                    <linearGradient id="fgGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#fbbf24" stopOpacity={0.18} />
+                      <stop offset="100%" stopColor="#fbbf24" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <XAxis dataKey="day" tick={{ fill: "#525252", fontSize: 10 }} axisLine={false} tickLine={false} interval="preserveStartEnd" dy={8} />
+                  <YAxis domain={[0, 100]} hide />
+                  <Tooltip
+                    contentStyle={{ background: "#1a1a1a", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 8, fontSize: 12 }}
+                    labelStyle={{ color: "#737373" }}
+                    itemStyle={{ color: "#fbbf24" }}
+                    formatter={(v) => [v, "Fear & Greed"]}
+                  />
+                  <ReferenceLine y={50} stroke="rgba(255,255,255,0.06)" strokeDasharray="4 4" />
+                  <Area type="monotone" dataKey="score" stroke="#fbbf24" strokeWidth={2} fill="url(#fgGrad)" dot={false} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </Card>
         </section>
 
-        {/* ── Lending Markets ─────────────────────────────────────────────── */}
-        <section>
-          <SectionLabel label="Lending Markets — utilization 7d" />
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-            {LENDING_MARKETS.map((m, i) => (
-              <Card key={i} className="p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="font-medium text-[13px] text-white">{m.protocol}</div>
-                    <div className="font-mono text-[11px] text-neutral-500">{m.asset}</div>
-                  </div>
-                  <Badge variant="risk" level={m.risk} />
-                </div>
-                <div className="mt-3 flex items-end gap-1.5">
-                  <span className="font-mono text-[26px] font-semibold leading-none" style={{ color: RISK_COLOR[m.risk] }}>
-                    {m.utilization}
-                  </span>
-                  <span className="mb-0.5 font-mono text-[13px] text-neutral-500">%</span>
-                </div>
-                <div className="mt-0.5 text-[10px] text-neutral-600 uppercase tracking-[0.12em]">utilization</div>
-                <div className="my-3">
-                  <UtilSpark data={m.utilHistory} risk={m.risk} />
-                </div>
-                <div className="grid grid-cols-2 gap-2 border-t border-white/5 pt-3">
-                  <div>
-                    <div className="text-[10px] text-neutral-600 uppercase tracking-[0.12em]">Supply APY</div>
-                    <div className="mt-0.5 font-mono text-[13px] text-emerald-400">{m.supplyApy}</div>
-                  </div>
-                  <div>
-                    <div className="text-[10px] text-neutral-600 uppercase tracking-[0.12em]">Borrow APY</div>
-                    <div className="mt-0.5 font-mono text-[13px] text-neutral-400">{m.borrowApy}</div>
-                  </div>
-                </div>
-              </Card>
-            ))}
-          </div>
-        </section>
+        {/* ── Stablecoin Monitor + Lending Markets ────────────────────────── */}
+        <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Card className="p-5">
+            <CardHeader label={`Stablecoin Monitor · ${STABLECOINS.length}`} />
+            <div className="mt-3 -mx-5 overflow-x-auto">
+              <table className="w-full text-[13px]">
+                <thead>
+                  <tr className="border-b border-white/6 text-[10px] uppercase tracking-[0.18em] text-neutral-600">
+                    <th className="py-3 pl-5 pr-3 text-left font-normal">Asset</th>
+                    <th className="py-3 px-3 text-right font-normal">Peg</th>
+                    <th className="py-3 px-3 text-right font-normal hidden sm:table-cell">Supply</th>
+                    <th className="py-3 px-3 text-center font-normal">Risk</th>
+                    <th className="py-3 px-3 pr-5 text-right font-normal hidden sm:table-cell w-20">7d peg</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {STABLECOINS.map((s, idx) => (
+                    <tr
+                      key={s.symbol}
+                      style={idx < STABLECOINS.length - 1 ? { borderBottom: "1px solid #1c1c1c" } : undefined}
+                      className="transition-colors hover:bg-white/2"
+                    >
+                      <td className="py-3 pl-5 pr-3">
+                        <div className="flex items-center gap-2.5">
+                          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/6 font-mono text-[10px] font-semibold text-neutral-300">
+                            {s.symbol.slice(0, 2)}
+                          </div>
+                          <span className="font-medium text-white">{s.symbol}</span>
+                        </div>
+                      </td>
+                      <td className="py-3 px-3 text-right font-mono text-neutral-200">${s.peg.toFixed(3)}</td>
+                      <td className="py-3 px-3 text-right hidden sm:table-cell">
+                        <div className="font-mono text-neutral-400">{s.supply}</div>
+                        <Delta pct={s.supplyPct} />
+                      </td>
+                      <td className="py-3 px-3 text-center">
+                        <Badge variant="risk" level={s.risk} />
+                      </td>
+                      <td className="py-3 px-3 pr-5 hidden sm:table-cell w-20">
+                        <PegSpark data={s.pegHistory} risk={s.risk} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
 
+          <Card className="p-5">
+            <CardHeader label={`Lending Markets · ${LENDING_MARKETS.length}`} />
+            <div className="mt-3 -mx-5 overflow-x-auto">
+              <table className="w-full text-[13px]">
+                <thead>
+                  <tr className="border-b border-white/6 text-[10px] uppercase tracking-[0.18em] text-neutral-600">
+                    <th className="py-3 pl-5 pr-3 text-left font-normal">Market</th>
+                    <th className="py-3 px-3 text-right font-normal">Util.</th>
+                    <th className="py-3 px-3 text-right font-normal hidden sm:table-cell">APY</th>
+                    <th className="py-3 px-3 text-center font-normal">Risk</th>
+                    <th className="py-3 px-3 pr-5 text-right font-normal hidden sm:table-cell w-20">7d util.</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {LENDING_MARKETS.map((m, idx) => (
+                    <tr
+                      key={`${m.protocol}-${m.asset}`}
+                      style={idx < LENDING_MARKETS.length - 1 ? { borderBottom: "1px solid #1c1c1c" } : undefined}
+                      className="transition-colors hover:bg-white/2"
+                    >
+                      <td className="py-3 pl-5 pr-3">
+                        <div className="font-medium text-white">{m.protocol}</div>
+                        <div className="font-mono text-[11px] text-neutral-500">{m.asset}</div>
+                      </td>
+                      <td className="py-3 px-3 text-right">
+                        <span className="font-mono text-[13px] font-semibold" style={{ color: RISK_COLOR[m.risk] }}>
+                          {m.utilization}%
+                        </span>
+                      </td>
+                      <td className="py-3 px-3 text-right hidden sm:table-cell">
+                        <div className="font-mono text-emerald-400">{m.supplyApy}</div>
+                        <div className="font-mono text-[11px] text-neutral-500">{m.borrowApy}</div>
+                      </td>
+                      <td className="py-3 px-3 text-center">
+                        <Badge variant="risk" level={m.risk} />
+                      </td>
+                      <td className="py-3 px-3 pr-5 hidden sm:table-cell w-20">
+                        <UtilSpark data={m.utilHistory} risk={m.risk} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </section>
 
         {/* ── Top 20 by Market Cap ────────────────────────────────────────── */}
         <section>
-          <div className="mb-4 flex items-center justify-between gap-4">
-            <SectionLabel label="Top 20 — Market Cap" />
-            <div className="flex items-center gap-1 rounded-full border border-white/[0.07] bg-white/2 p-1">
+          <Card className="p-5">
+            <div className="flex items-center justify-between 1gap-4">
+              <CardHeader label="Top 20 — Market Cap" />
+
+             <div className="flex items-center gap-1 rounded-full border border-white/[0.07] bg-white/2 p-1">
               {COIN_CATEGORIES.map((tab) => (
                 <button
                   key={tab}
@@ -414,9 +468,9 @@ export default function MarketsPage() {
                 </button>
               ))}
             </div>
-          </div>
-          <Card>
-            <div className="overflow-x-auto">
+            </div>
+
+            <div className="mt-4 -mx-5 overflow-x-auto">
               <table className="w-full text-[13px]">
                 <thead>
                   <tr className="border-b border-white/6 text-[10px] uppercase tracking-[0.18em] text-neutral-600">
@@ -486,59 +540,6 @@ export default function MarketsPage() {
             </div>
           </Card>
         </section>
-
-        {/* ── Market Stress Events ────────────────────────────────────────── */}
-        <section>
-          <SectionLabel label="Market Stress Events" />
-          <div className="space-y-3">
-            {STRESS_EVENTS.map((ev) => (
-              <Card key={ev.id} className="p-5" hover>
-                <div className="flex items-start gap-4">
-                  <div className={cn(
-                    "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border",
-                    ev.severity === "danger" ? "border-red-500/25 bg-red-500/10 text-red-400" : "border-amber-500/25 bg-amber-500/10 text-amber-400"
-                  )}>
-                    <AlertTriangle size={14} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="tag">{EVENT_TYPE_LABEL[ev.type]}</Badge>
-                      <span className="text-[11px] text-neutral-600">{ev.date}</span>
-                    </div>
-                    <h3 className="mt-1.5 text-[14px] font-medium text-white">{ev.title}</h3>
-                    <p className="mt-1 text-[13px] leading-[1.55] text-neutral-500">{ev.detail}</p>
-                  </div>
-                  <Badge variant="risk" level={ev.severity} className="shrink-0 hidden sm:inline-flex" />
-                </div>
-              </Card>
-            ))}
-          </div>
-        </section>
-
-        {/* ── Portfolio Risk CTA ──────────────────────────────────────────── */}
-        <Card className="p-6 sm:p-8">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-neutral-500">
-                <Wallet size={13} className="text-neutral-600" />
-                Cofano Portfolio Risk
-              </div>
-              <h2 className="mt-3 text-[20px] font-semibold leading-tight tracking-tight">
-                See how these conditions affect your wallet.
-              </h2>
-              <p className="mt-2 text-[13px] leading-6 text-neutral-400 max-w-lg">
-                USDe depegging? Morpho utilization at 91%? Connect your wallet and get a personalized
-                risk breakdown against the current market state.
-              </p>
-            </div>
-            <div className="flex shrink-0 flex-col gap-2 sm:items-end">
-              <Btn href="/portfolio" variant="primary">
-                <Wallet size={14} /> Analyze my wallet
-              </Btn>
-              <span className="text-[11px] text-neutral-700">Free tier · read-only</span>
-            </div>
-          </div>
-        </Card>
 
       </div>
     </main>

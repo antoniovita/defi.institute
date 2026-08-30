@@ -372,6 +372,7 @@ const NEWS = [
     views: 2140,
     locale: 'en',
     title: 'Stablecoin flows rise as traders de-risk ahead of macro data',
+    subtitle: 'On-chain deposits shift toward stables as traders brace for volatility.',
     content: `Net stablecoin minting accelerated across Ethereum and Arbitrum this week as on-chain traders reduced exposure ahead of key macro releases.
 
 Data from major lending protocols shows a notable increase in USDC and USDT deposits, while borrowing of ETH and liquid staking tokens declined. The pattern is consistent with risk-off positioning — capital parking in stable assets rather than deploying into yield strategies.
@@ -392,6 +393,7 @@ If you hold lending positions backed by volatile collateral, this is a good mome
     views: 1830,
     locale: 'en',
     title: 'Lending rates compress as onchain leverage rotates to perps',
+    subtitle: 'Traders favor perp funding over collateralized loans, squeezing lending yields.',
     content: `Utilization rates on major lending markets dropped this week as leveraged traders shifted from spot-collateral loops to perpetual futures contracts.
 
 Borrow volumes on Aave V3 and Spark declined, while open interest on leading perp DEXs increased. Traders are seeking leverage without the liquidation mechanics of collateralized lending.
@@ -412,6 +414,7 @@ Perp-based leverage carries different risks than lending-based leverage — nota
     views: 3520,
     locale: 'en',
     title: 'Checklist: what to verify before approving a new contract',
+    subtitle: 'Five checks to run before signing any approval transaction.',
     content: `A practical reference for the minimum checks every DeFi user should run before signing an approval transaction.
 
 **1. Verify the contract address**
@@ -441,6 +444,7 @@ These checks take less than five minutes. The cost of skipping them can be the e
     views: 1240,
     locale: 'en',
     title: 'DEX liquidity migrates to new incentives — what it changes for LPs',
+    subtitle: 'A new incentive program pulls TVL away from incumbent pools, raising IL risk.',
     content: `A significant incentive program shifted TVL between competing AMMs this week, creating meaningful impermanent loss exposure for LPs on the losing side.
 
 The rotation is familiar: new protocol offers elevated token rewards, liquidity chases yield, depth on the incumbent AMM drops, and traders experience worse execution. LPs who didn't exit early now hold a position in a thinner pool with higher slippage — compounding impermanent loss.
@@ -461,6 +465,7 @@ Incentive-driven liquidity is inherently unstable. Before providing liquidity to
     views: 2670,
     locale: 'en',
     title: 'ETH funding rates flip negative on major perp exchanges',
+    subtitle: 'Shorts now pay longs to hold positions — a signal that has preceded squeezes before.',
     content: `ETH perpetual funding rates turned negative across Binance, Bybit, and dYdX this week, signaling a shift in market sentiment from leveraged longs to shorts.
 
 Negative funding means short positions are paying longs — a signal that bears are paying a premium to maintain their positions. Historically, sustained negative funding has preceded sharp short squeezes as these positions are unwound.
@@ -481,6 +486,7 @@ For users with ETH collateral in lending protocols, a rapid price move in either
     views: 1580,
     locale: 'en',
     title: 'Morpho Blue utilization hits 91% on USDC market',
+    subtitle: 'High utilization means thin exit liquidity for suppliers on the USDC market.',
     content: `Morpho Blue's USDC lending market reached 91% utilization this week — the highest level since launch. At this level, borrow rates are elevated and supply-side exit liquidity is thin.
 
 When utilization is high, suppliers face friction when withdrawing: there may not be enough idle liquidity to cover large withdrawals, forcing a wait or requiring borrowers to repay first.
@@ -501,6 +507,7 @@ If you're supplying USDC on Morpho for yield, check your exit liquidity. High ut
     views: 4120,
     locale: 'en',
     title: '$142M liquidated in ETH cascade — a post-mortem',
+    subtitle: 'A rapid 11% ETH drop triggered a self-reinforcing liquidation cascade across lenders.',
     content: `ETH dropped 11% in under two hours on Tuesday, triggering cascading liquidations across Aave, Morpho, and Compound. Total liquidations exceeded $142M before prices stabilized.
 
 **What happened**
@@ -527,6 +534,7 @@ A 1.33 health factor on ETH collateral means a 25% ETH drop triggers liquidation
     views: 980,
     locale: 'en',
     title: 'MiCA enforcement timelines: what DeFi protocols need to know',
+    subtitle: 'Stablecoin issuers and protocol operators face diverging compliance timelines under MiCA.',
     content: `The EU's Markets in Crypto-Assets regulation entered full force this quarter, with enforcement timelines now clear for stablecoin issuers and crypto asset service providers.
 
 Key implications for DeFi users and protocols operating in or serving EU users:
@@ -552,6 +560,7 @@ For on-chain users in the EU, the near-term impact is primarily on stablecoin se
     views: 1760,
     locale: 'en',
     title: 'DeFi TVL recovers to $94B as risk appetite returns',
+    subtitle: 'Capital rotates back into liquid staking and lending after last month\'s drawdown.',
     content: `Total Value Locked across DeFi protocols climbed to $94.2 billion this week, recovering from a local low of $81B set during last month's volatility event.
 
 The recovery has been led by liquid staking protocols (primarily Lido) and lending markets (Aave, Morpho, Spark). DEX TVL has lagged, consistent with reduced trading activity relative to Q1.
@@ -576,6 +585,7 @@ TVL recovery doesn't mean risk has decreased — it means capital is returning. 
     views: 2210,
     locale: 'en',
     title: 'Curve 3pool sees $200M TVL exit in 48 hours',
+    subtitle: 'Large LPs rotate out ahead of a rate rebalancing, thinning the DeFi\'s key stablecoin reference pool.',
     content: `Curve's 3pool — the largest and most liquid stablecoin pool in DeFi — lost $200M in TVL over 48 hours as large LPs exited ahead of an expected rate rebalancing event.
 
 The withdrawal reduced pool depth significantly, increasing slippage for large stablecoin swaps and temporarily distorting the implied prices between USDC, USDT, and DAI.
@@ -643,7 +653,7 @@ async function main() {
 
   // Seed news
   for (let i = 0; i < NEWS.length; i++) {
-    const { locale, title, content, ...rest } = NEWS[i]
+    const { locale, title, subtitle, content, ...rest } = NEWS[i]
     const author = authors[i % authors.length]
     await prisma.news.create({
       data: {
@@ -654,6 +664,7 @@ async function main() {
           create: {
             locale,
             title,
+            subtitle,
             content,
             wordCount: wc(content),
             readingTimeMinutes: rt(content),

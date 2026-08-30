@@ -1,8 +1,9 @@
+import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/currentUser";
 import { getPrisma } from "@/lib/prisma";
 
 function unauth() {
-  return Response.json({ error: "Unauthorized" }, { status: 401 });
+  return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 }
 
 // GET /api/articles/saved — list saved articles for current user
@@ -44,7 +45,7 @@ export async function GET() {
     };
   });
 
-  return Response.json(items);
+  return NextResponse.json(items);
 }
 
 // POST /api/articles/saved?id=<articleId>
@@ -54,11 +55,11 @@ export async function POST(req: Request) {
 
   const { searchParams } = new URL(req.url);
   const articleId = searchParams.get("id")?.trim();
-  if (!articleId) return Response.json({ error: "id is required" }, { status: 400 });
+  if (!articleId) return NextResponse.json({ error: "id is required" }, { status: 400 });
 
   const prisma = getPrisma();
   const exists = await prisma.article.findUnique({ where: { id: articleId }, select: { id: true } });
-  if (!exists) return Response.json({ error: "Not found" }, { status: 404 });
+  if (!exists) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   await prisma.savedArticle.upsert({
     where: { userId_articleId: { userId: user.id, articleId } },
@@ -66,7 +67,7 @@ export async function POST(req: Request) {
     update: {},
   });
 
-  return Response.json({ ok: true });
+  return NextResponse.json({ ok: true });
 }
 
 // DELETE /api/articles/saved?id=<articleId>
@@ -76,10 +77,10 @@ export async function DELETE(req: Request) {
 
   const { searchParams } = new URL(req.url);
   const articleId = searchParams.get("id")?.trim();
-  if (!articleId) return Response.json({ error: "id is required" }, { status: 400 });
+  if (!articleId) return NextResponse.json({ error: "id is required" }, { status: 400 });
 
   const prisma = getPrisma();
   await prisma.savedArticle.deleteMany({ where: { userId: user.id, articleId } });
 
-  return Response.json({ ok: true });
+  return NextResponse.json({ ok: true });
 }

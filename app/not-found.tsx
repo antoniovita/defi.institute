@@ -24,7 +24,7 @@ export default function NotFound() {
           Go home
         </Link>
         <Link
-          href="/research"
+          href="/articles"
           className="inline-flex h-10 items-center rounded-full border border-white/[0.07] bg-white/2 px-5 text-[13px] text-neutral-300 transition-colors hover:bg-white/6 hover:text-white"
         >
           Browse Research

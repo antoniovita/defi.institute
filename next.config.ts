@@ -18,10 +18,9 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      { source: "/articles", destination: "/research", permanent: true },
-      { source: "/articles/:id", destination: "/research/:id", permanent: true },
-      { source: "/dashboard", destination: "/account", permanent: false },
-      { source: "/learn", destination: "/", permanent: false },
+      { source: "/research", destination: "/articles", permanent: true },
+      { source: "/research/create", destination: "/articles/create", permanent: true },
+      { source: "/research/:id", destination: "/articles/:id", permanent: true },
     ];
   },
 };

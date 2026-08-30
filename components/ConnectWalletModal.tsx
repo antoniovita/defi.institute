@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence } from "motion/react";
 import { X, Wallet, ArrowRight, ChevronRight, ShieldCheck, Zap, Check, Lock, CreditCard, Copy, CheckCheck } from "lucide-react";
 import { Btn } from "@/components/ui/Btn";
 import { Badge } from "./ui/Badge";

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Eye, EyeOff, Lock, User } from "lucide-react";
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence } from "motion/react";
 import { useRouter } from "next/navigation";
 
 export function LoginPanel({
@@ -61,6 +61,7 @@ export function LoginPanel({
 
       if (variant === "modal") {
         setOpen(false);
+        router.refresh();
       } else {
         router.push(next ?? "/dashboard");
         router.refresh();

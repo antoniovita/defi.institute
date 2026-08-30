@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { ArrowRight, ShieldCheck, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 
 import { HeroLine } from "@/components/HeroLine";
@@ -29,35 +30,61 @@ const MARKET_TILES: MarketTile[] = [
   { label: "ETH dominance", value: "17.2%", change: 0.31 },
 ];
 
-const MOCK_ARTICLES = [
-  {
-    id: "a-4",
-    title: "Stablecoins: o que observar em momentos de estresse",
-    excerpt: "Colateral, mecanismos de resgate, riscos de contraparte e onde o peg costuma falhar primeiro.",
-    date: "Mar 5, 2026",
-    tag: "Mercado",
-    readTime: "9 min",
-    image: "https://images.unsplash.com/photo-1642790106117-e829e14a795f?w=900&q=80",
-  },
-  {
-    id: "a-5",
-    title: "Lending sem sustos: health factor e liquidações",
-    excerpt: "Buffers, taxas variáveis, colateralização e como evitar cascatas de liquidação em volatilidade.",
-    date: "Feb 28, 2026",
-    tag: "Mecânicas",
-    readTime: "10 min",
-    image: "https://images.unsplash.com/photo-1559526324-593bc073d938?w=900&q=80",
-  },
-  {
-    id: "a-6",
-    title: "Auditoria rápida: um framework para avaliar protocolos",
-    excerpt: "Superfícies de ataque, pausas, upgrades e pontos de centralização para checar antes de confiar.",
-    date: "Feb 18, 2026",
-    tag: "Segurança",
-    readTime: "8 min",
-    image: "https://images.unsplash.com/photo-1556157382-97eda2d62296?w=900&q=80",
-  },
-];
+type HomeArticle = {
+  id: string;
+  title: string;
+  excerpt: string;
+  date: string;
+  tag: string;
+  readTime: string;
+  image: string;
+  href: string;
+};
+
+type ApiArticle = {
+  id: string;
+  title: string;
+  content: string;
+  tag: string;
+  cover: string;
+  wordCount: number;
+  createdAt: string;
+};
+
+function formatDateShort(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "2-digit", year: "numeric" }).format(date);
+}
+
+function stripMarkdown(markdown: string) {
+  return markdown
+    .replace(/```[\s\S]*?```/g, " ").replace(/`([^`]+)`/g, "$1")
+    .replace(/^#{1,6}\s+/gm, "").replace(/^>\s+/gm, "")
+    .replace(/^[-*]\s+/gm, "").replace(/^\d+\.\s+/gm, "")
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1")
+    .replace(/\*\*([^*]+)\*\*/g, "$1").replace(/\*([^*]+)\*/g, "$1")
+    .replace(/_([^_]+)_/g, "$1").replace(/\s+/g, " ").trim();
+}
+
+function makeExcerpt(content: string, maxLen = 140) {
+  const plain = stripMarkdown(content);
+  if (plain.length <= maxLen) return plain;
+  return `${plain.slice(0, maxLen).replace(/\s+\S*$/, "").trim()}…`;
+}
+
+function toHomeArticle(a: ApiArticle): HomeArticle {
+  return {
+    id: a.id,
+    title: a.title,
+    excerpt: makeExcerpt(a.content),
+    date: formatDateShort(a.createdAt),
+    tag: a.tag,
+    readTime: `${Math.max(1, Math.round((a.wordCount || 0) / 200))} min`,
+    image: a.cover,
+    href: `/articles/${a.id}`,
+  };
+}
 
 const RISK_ITEMS = [
   { label: "Health factor",        value: "1.42",    level: "warn"   as const },
@@ -68,6 +95,26 @@ const RISK_ITEMS = [
 ];
 
 export function HomeClient() {
+  const [articles, setArticles] = useState<HomeArticle[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    const params = new URLSearchParams({
+      published: "true",
+      order: "createdAt",
+      direction: "desc",
+      take: "3",
+    });
+    fetch(`/api/articles?${params.toString()}`)
+      .then(async (r) => {
+        if (!active || !r.ok) return;
+        const data = (await r.json()) as { items: ApiArticle[] };
+        setArticles((data.items ?? []).map(toHomeArticle));
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+
   return (
     <main className="flex-1 bg-[#0f0f0f] text-white">
 
@@ -88,7 +135,7 @@ export function HomeClient() {
               description="Cofano is a DeFi risk intelligence platform. We publish in-depth research on protocols, markets and security — and give you the tools to assess your own on-chain exposure."
             />
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Btn href="/research" variant="primary">
+              <Btn href="/articles" variant="primary">
                 Explore Research <ArrowRight size={14} />
               </Btn>
               <Btn href="/portfolio" variant="secondary">
@@ -153,13 +200,13 @@ export function HomeClient() {
             title="Latest Research"
             description="In-depth analysis on DeFi risk, protocols and market mechanics."
           />
-          <Btn href="/research" variant="ghost" className="hidden sm:inline-flex">
+          <Btn href="/articles" variant="ghost" className="hidden sm:inline-flex">
             View all <ArrowRight size={13} />
           </Btn>
         </div>
 
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {MOCK_ARTICLES.map((article) => (
+          {articles.map((article) => (
             <ArticleCard key={article.id} {...article} />
           ))}
         </div>

@@ -2,7 +2,7 @@ import Link from "next/link";
 
 const NAV_LINKS = [
   { href: "/", label: "Home" },
-  { href: "/research", label: "Research" },
+  { href: "/articles", label: "Research" },
   { href: "/portfolio", label: "Portfolio" },
   { href: "/about", label: "About" },
 ];

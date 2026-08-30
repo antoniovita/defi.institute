@@ -18,6 +18,7 @@ const MOCK_NEWS: NewsCard[] = [
     source: "Market",
     title: "Stablecoin flows rise as traders de-risk ahead of volatility",
     date: "Apr 12, 2026",
+    createdAt: "2026-04-12T10:00:00.000Z",
     views: "2.1K",
     cover: "https://images.unsplash.com/photo-1642790106117-e829e14a795f?w=900&q=80",
   },
@@ -26,6 +27,7 @@ const MOCK_NEWS: NewsCard[] = [
     source: "Protocols",
     title: "Lending rates compress while onchain leverage rotates to perps",
     date: "Apr 10, 2026",
+    createdAt: "2026-04-10T10:00:00.000Z",
     views: "1.8K",
     cover: "https://images.unsplash.com/photo-1559526324-593bc073d938?w=900&q=80",
   },
@@ -34,6 +36,7 @@ const MOCK_NEWS: NewsCard[] = [
     source: "Security",
     title: "Checklist: what to verify before approving a new contract",
     date: "Apr 8, 2026",
+    createdAt: "2026-04-08T10:00:00.000Z",
     views: "3.5K",
     cover: "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=900&q=80",
   },
@@ -42,6 +45,7 @@ const MOCK_NEWS: NewsCard[] = [
     source: "Ecosystem",
     title: "DEX liquidity migrates to new incentives — what it changes for LPs",
     date: "Apr 5, 2026",
+    createdAt: "2026-04-05T10:00:00.000Z",
     views: "1.2K",
     cover: "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?w=900&q=80",
   },
@@ -61,6 +65,7 @@ type NewsCard = {
   source: string;
   title: string;
   date: string;
+  createdAt: string;
   views: string;
   cover: string;
 };
@@ -81,9 +86,37 @@ function toCard(n: ApiNews): NewsCard {
     source: n.tag,
     title: n.title,
     date: formatDateShort(n.createdAt),
+    createdAt: n.createdAt,
     views: formatCompactNumber(n.views),
     cover: n.cover,
   };
+}
+
+type TimeGroup = "Today" | "This week" | "Earlier";
+
+function timeGroupOf(createdAt: string): TimeGroup {
+  const date = new Date(createdAt);
+  if (Number.isNaN(date.getTime())) return "Earlier";
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const startOfDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const diffDays = Math.round((startOfToday.getTime() - startOfDate.getTime()) / 86400000);
+  if (diffDays <= 0) return "Today";
+  if (diffDays <= 7) return "This week";
+  return "Earlier";
+}
+
+function groupByTime(items: NewsCard[]) {
+  const order: TimeGroup[] = ["Today", "This week", "Earlier"];
+  const groups = new Map<TimeGroup, NewsCard[]>();
+  for (const item of items) {
+    const group = timeGroupOf(item.createdAt);
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group)!.push(item);
+  }
+  return order
+    .map((label) => ({ label, items: groups.get(label) ?? [] }))
+    .filter((g) => g.items.length > 0);
 }
 
 export default function NewsPage() {
@@ -152,53 +185,82 @@ export default function NewsPage() {
     [items, activeTag, useApi]
   );
 
+  const mostRead = useMemo(
+    () => [...visibleItems].sort((a, b) => parseFloat(b.views) - parseFloat(a.views)).slice(0, 4),
+    [visibleItems]
+  );
+
   const hasMore = useApi ? items.length < total : false;
   const featuredItem = visibleItems[0] ?? null;
   const listItems = visibleItems.slice(1);
 
   return (
     <main className="flex-1 bg-[#0f0f0f] text-white">
-      <section className="mx-auto max-w-6xl px-6 pt-14 pb-14">
+      <section className="mx-auto max-w-6xl px-6 py-10">
         <div className="mb-6 text-[11px] uppercase tracking-[0.2em] text-neutral-500">
           News
         </div>
 
-        {/* Featured hero */}
+        {/* Featured hero + most read */}
         {featuredItem && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.98 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.5, ease: [0.25, 0.1, 0.25, 1] }}
-          >
-            <Link
-              href={`/news/${featuredItem.id}`}
-              className="group relative mb-10 flex h-65 w-full overflow-hidden rounded-2xl sm:h-75"
+          <div className="mb-10 grid gap-6 lg:grid-cols-[1fr_300px] lg:items-start">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.5, ease: [0.25, 0.1, 0.25, 1] }}
             >
-              <Image
-                src={featuredItem.cover}
-                alt={featuredItem.title}
-                fill
-                priority
-                sizes="(max-width: 1024px) 100vw, 900px"
-                className="object-cover transition-transform duration-700 group-hover:scale-[1.02]"
-              />
-              <div className="absolute inset-0 bg-linear-to-t from-black/85 via-black/30 to-black/10" />
-              <div className="absolute inset-0 flex flex-col justify-end p-8 sm:p-10">
-                <Badge variant="tag">{featuredItem.source}</Badge>
-                <h2 className="mt-3 max-w-2xl text-[1.75rem] font-semibold leading-[1.1] tracking-tight text-white sm:text-[2.2rem]">
-                  {featuredItem.title}
-                </h2>
-                <div className="mt-4 flex items-center gap-4 text-[12px] text-white/50">
-                  <span>{featuredItem.date}</span>
-                  <span className="text-white/20">·</span>
-                  <span className="flex items-center gap-1"><Eye size={12} />{featuredItem.views}</span>
+              <Link
+                href={`/news/${featuredItem.id}`}
+                className="group relative flex h-65 w-full overflow-hidden rounded-2xl sm:h-75"
+              >
+                <Image
+                  src={featuredItem.cover}
+                  alt={featuredItem.title}
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 900px"
+                  className="object-cover transition-transform duration-700 group-hover:scale-[1.02]"
+                />
+                <div className="absolute inset-0 bg-linear-to-t from-black/85 via-black/30 to-black/10" />
+                <div className="absolute inset-0 flex flex-col justify-end p-8 sm:p-10">
+                  <Badge variant="tag">{featuredItem.source}</Badge>
+                  <h2 className="mt-3 max-w-2xl text-[1.75rem] font-semibold leading-[1.1] tracking-tight text-white sm:text-[2.2rem]">
+                    {featuredItem.title}
+                  </h2>
+                  <div className="mt-4 flex items-center gap-4 text-[12px] text-white/50">
+                    <span>{featuredItem.date}</span>
+                    <span className="text-white/20">·</span>
+                    <span className="flex items-center gap-1"><Eye size={12} />{featuredItem.views}</span>
+                  </div>
+                </div>
+              </Link>
+            </motion.div>
+
+            {mostRead.length > 0 && (
+              <div className="hidden lg:block">
+                <div className="mb-3 text-[10px] uppercase tracking-[0.2em] text-neutral-600">
+                  Most read
+                </div>
+                <div className="space-y-4">
+                  {mostRead.map((item, i) => (
+                    <Link
+                      key={item.id}
+                      href={`/news/${item.id}`}
+                      className="group flex items-baseline gap-3"
+                    >
+                      <span className="font-mono text-[13px] text-neutral-700">{i + 1}</span>
+                      <p className="min-w-0 text-[13px] leading-snug text-neutral-300 line-clamp-2 transition-colors group-hover:text-white">
+                        {item.title}
+                      </p>
+                    </Link>
+                  ))}
                 </div>
               </div>
-            </Link>
-          </motion.div>
+            )}
+          </div>
         )}
 
-        <div className="flex items-center justify-between border-b border-white/6 pb-3 mb-6">
+        <div className="mb-6 flex items-center justify-between">
           <span className="text-[13px] text-neutral-500">
             {loaded && useApi ? `${total} item${total !== 1 ? "s" : ""}` : ""}
           </span>
@@ -232,16 +294,16 @@ export default function NewsPage() {
           </Dropdown>
         </div>
 
-        {/* Grid */}
+        {/* List */}
         {!loaded && (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="animate-pulse rounded-2xl border border-white/6 bg-white/2 p-5">
-                <div className="h-32 rounded-xl bg-white/6" />
-                <div className="mt-4 space-y-2">
+          <div className="divide-y divide-white/6">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="flex animate-pulse items-center gap-5 py-6">
+                <div className="h-28 w-44 shrink-0 rounded-xl bg-white/6 sm:h-32 sm:w-52" />
+                <div className="flex-1 space-y-2.5">
                   <div className="h-3 w-16 rounded-full bg-white/6" />
-                  <div className="h-4 w-4/5 rounded-full bg-white/5" />
-                  <div className="h-4 w-3/5 rounded-full bg-white/4" />
+                  <div className="h-5 w-4/5 rounded-full bg-white/5" />
+                  <div className="h-3.5 w-2/5 rounded-full bg-white/4" />
                 </div>
               </div>
             ))}
@@ -256,46 +318,55 @@ export default function NewsPage() {
         )}
 
         {loaded && listItems.length > 0 && (
-          <motion.div
-            className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
-            initial="hidden"
-            animate="visible"
-            variants={{ visible: { transition: { staggerChildren: 0.06, delayChildren: 0.1 } } }}
-          >
-            {listItems.map((item) => (
-              <motion.div
-                key={item.id}
-                variants={{ hidden: { opacity: 0, y: 10 }, visible: { opacity: 1, y: 0, transition: { duration: 0.35, ease: [0.25, 0.1, 0.25, 1] } } }}
-              >
-                <Link
-                  href={`/news/${item.id}`}
-                  className="group flex flex-col rounded-2xl border border-white/[0.07] bg-white/2 overflow-hidden transition-all hover:border-white/12 hover:bg-white/4"
+          <div className="space-y-10">
+            {groupByTime(listItems).map((group) => (
+              <div key={group.label}>
+                <div className="mb-4 text-[11px] font-medium uppercase tracking-[0.18em] text-neutral-500">
+                  {group.label}
+                </div>
+                <motion.div
+                  className="divide-y divide-white/6"
+                  initial="hidden"
+                  animate="visible"
+                  variants={{ visible: { transition: { staggerChildren: 0.04 } } }}
                 >
-                  <div className="relative h-36 w-full overflow-hidden">
-                    <Image
-                      src={item.cover}
-                      alt={item.title}
-                      fill
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                      className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                    />
-                    <div className="absolute inset-0 bg-black/20" />
-                  </div>
-                  <div className="flex flex-1 flex-col p-5">
-                    <Badge variant="tag">{item.source}</Badge>
-                    <h3 className="mt-3 text-[15px] font-semibold leading-snug tracking-tight text-white line-clamp-3 group-hover:text-neutral-100">
-                      {item.title}
-                    </h3>
-                    <div className="mt-auto pt-4 flex items-center gap-3 text-[12px] text-neutral-600">
-                      <span>{item.date}</span>
-                      <span className="text-neutral-800">·</span>
-                      <span className="flex items-center gap-1"><Eye size={11} />{item.views}</span>
-                    </div>
-                  </div>
-                </Link>
-              </motion.div>
+                  {group.items.map((item) => (
+                    <motion.div
+                      key={item.id}
+                      variants={{ hidden: { opacity: 0, y: 8 }, visible: { opacity: 1, y: 0, transition: { duration: 0.3, ease: [0.25, 0.1, 0.25, 1] } } }}
+                    >
+                      <Link
+                        href={`/news/${item.id}`}
+                        className="group flex items-center gap-5 py-6 transition-colors hover:bg-white/2"
+                      >
+                        <div className="relative h-28 w-44 shrink-0 overflow-hidden rounded-xl sm:h-32 sm:w-52">
+                          <Image
+                            src={item.cover}
+                            alt={item.title}
+                            fill
+                            sizes="(max-width: 640px) 176px, 208px"
+                            className="object-cover transition-transform duration-500 group-hover:scale-[1.05]"
+                          />
+                          <div className="absolute inset-0 bg-black/20" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <Badge variant="tag">{item.source}</Badge>
+                          <h3 className="mt-2 text-[19px] font-semibold leading-snug tracking-tight text-white line-clamp-2 group-hover:text-neutral-100">
+                            {item.title}
+                          </h3>
+                          <div className="mt-2.5 flex items-center gap-3 text-[13px] text-neutral-600">
+                            <span>{item.date}</span>
+                            <span className="text-neutral-800">·</span>
+                            <span className="flex items-center gap-1"><Eye size={13} />{item.views}</span>
+                          </div>
+                        </div>
+                      </Link>
+                    </motion.div>
+                  ))}
+                </motion.div>
+              </div>
             ))}
-          </motion.div>
+          </div>
         )}
 
         {hasMore && (

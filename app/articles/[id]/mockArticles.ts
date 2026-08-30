@@ -37,7 +37,7 @@ Em DeFi, velocidade sem clareza vira custo. Três erros comuns:
 - Tenho limite claro de perda (stop)
 - Revisei approvals e permissões
 
-[Voltar para Research](/research)
+[Voltar para Articles](/articles)
 `,
   },
   "a-2": {
@@ -60,7 +60,7 @@ Em DeFi, velocidade sem clareza vira custo. Três erros comuns:
 - Quanto maior o tamanho do trade vs. liquidez, maior o slippage
 - Compare rotas e considere taxa total antes de executar
 
-[Voltar para Research](/research)
+[Voltar para Articles](/articles)
 `,
   },
   "a-3": {
@@ -81,7 +81,7 @@ Em DeFi, velocidade sem clareza vira custo. Três erros comuns:
 
 > O “ótimo” é sobreviver ao pior dia.
 
-[Voltar para Research](/research)
+[Voltar para Articles](/articles)
 `,
   },
   "a-4": {
@@ -99,7 +99,7 @@ Em DeFi, velocidade sem clareza vira custo. Três erros comuns:
 - Liquidez de saída e “circuit breakers”
 - Risco de contraparte e concentração
 
-[Voltar para Research](/research)
+[Voltar para Articles](/articles)
 `,
   },
   "a-5": {
@@ -117,7 +117,7 @@ Em DeFi, velocidade sem clareza vira custo. Três erros comuns:
 - Entenda a fórmula e quais ativos “puxam” risco
 - Evite operar no limite em volatilidade
 
-[Voltar para Research](/research)
+[Voltar para Articles](/articles)
 `,
   },
   "a-6": {
@@ -135,8 +135,7 @@ Em DeFi, velocidade sem clareza vira custo. Três erros comuns:
 - Controles: pausas, rate limits, multisig
 - Sinais de centralização e dependências frágeis
 
-[Voltar para Research](/research)
+[Voltar para Articles](/articles)
 `,
   },
 };
-

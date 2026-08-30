@@ -15,7 +15,7 @@ type Props = {
 };
 
 export function ArticleCard({ id, title, excerpt, date, tag, readTime, image, href }: Props) {
-  const to = href ?? `/research/${id}`;
+  const to = href ?? `/articles/${id}`;
 
   return (
     <Link

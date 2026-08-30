@@ -14,7 +14,9 @@ Portfolio Risk (Python engine) is parked until the frontend is solid.
 - [ ] News pagination
 - [ ] `views` counter increment on article/news load
 - [ ] `wordCount` and `readingTimeMinutes` auto-calculation on save
+- [ ] Restrict "Create" button to CONTRIBUTOR/ADMIN roles only (currently visible regardless of role)
 - [ ] Contributor dashboard — list own articles and drafts with publish status
+- [ ] Publications management page for contributors — view/edit/delete own articles & news, filter by status (draft/published)
 - [ ] Admin: bulk publish/unpublish articles
 
 ## NOW — User experience
@@ -42,6 +44,7 @@ Architecture decisions settled — parked until Research and Markets are stable:
 - Backend: Python FastAPI risk engine in separate repo `cofano-risk` (ADR 0005)
 
 When resumed:
+- [ ] Update Prisma schema — add wallet/portfolio models (connected wallets, scan results, risk reports, `UserQuota`)
 - [ ] Install wagmi + viem + RainbowKit into `app/layout.tsx`
 - [ ] `/portfolio` page — wallet connect CTA
 - [ ] Risk summary UI (free tier)

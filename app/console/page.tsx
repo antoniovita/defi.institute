@@ -1,9 +1,11 @@
-import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { Activity, FileText, Newspaper, Users } from "lucide-react";
 
 import { getCurrentUser } from "@/lib/currentUser";
 import { getPrisma } from "@/lib/prisma";
+import { Card } from "@/components/ui/Card";
+import { CardHeader } from "@/components/ui/CardHeader";
+import { AnimatedTileValue } from "@/components/AnimatedTileValue";
 
 export default async function AdminConsolePage() {
   const user = await getCurrentUser();
@@ -25,49 +27,39 @@ export default async function AdminConsolePage() {
 
   return (
     <main className="flex-1 bg-[#0f0f0f] text-white">
-      <div className="mx-auto max-w-5xl px-6 pt-10 pb-20">
-        <div className="border-b border-white/6 pb-6">
-          <p className="text-[11px] uppercase tracking-[0.2em] text-neutral-500">Console</p>
-          <h1 className="mt-2 text-[28px] font-semibold tracking-tight">Admin</h1>
-          <p className="mt-1 text-[13px] text-neutral-500">
-            Logado como <span className="text-white">@{user.username}</span>
-          </p>
-        </div>
-
-        <div className="mt-8 grid gap-4 sm:grid-cols-2">
+      <div className="mx-auto max-w-5xl px-6 py-10">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {sections.map((s) => (
-            <Link
-              key={s.label}
-              href={s.href}
-              className="group rounded-2xl border border-white/[0.07] bg-white/2 p-6 transition-colors hover:border-white/12 hover:bg-white/4"
-            >
-              <div className="flex items-center justify-between">
-                <s.icon size={18} className="text-neutral-500 transition-colors group-hover:text-neutral-300" />
-                <span className="text-[11px] text-neutral-600">{s.published}/{s.total} published</span>
+            <Card key={s.label} className="p-5" hover>
+              <CardHeader label={s.label} href={s.href} />
+              <div className="mt-3 flex items-end justify-between">
+                <span className="font-mono text-[2rem] font-semibold leading-none tracking-tight text-white">
+                  <AnimatedTileValue raw={String(s.total)} />
+                </span>
+                <div className="flex items-center gap-2 text-[11px] text-neutral-600">
+                  <s.icon size={14} className="text-neutral-500" />
+                  {s.published}/{s.total} published
+                </div>
               </div>
-              <div className="mt-4 text-[2rem] font-semibold tracking-tight">{s.total}</div>
-              <div className="mt-0.5 text-[13px] text-neutral-400">{s.label}</div>
-            </Link>
+            </Card>
           ))}
         </div>
 
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <div className="rounded-2xl border border-white/[0.07] bg-white/2 p-5">
-            <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-neutral-500">
-              <Activity size={12} /> API Health
-            </div>
-            <p className="mt-2 text-[13px] text-neutral-400">
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Card className="p-5">
+            <CardHeader label="API Health" />
+            <div className="mt-3 flex items-center gap-2 text-[13px] text-neutral-400">
+              <Activity size={14} className="text-neutral-500" />
               <code className="text-neutral-200">/api/admin/health</code>
-            </p>
-          </div>
-          <div className="rounded-2xl border border-white/[0.07] bg-white/2 p-5">
-            <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-neutral-500">
-              <Users size={12} /> Sessão
             </div>
-            <p className="mt-2 text-[13px] text-neutral-400">
-              Role: <span className="text-white">ADMIN</span>
-            </p>
-          </div>
+          </Card>
+          <Card className="p-5">
+            <CardHeader label="Session" />
+            <div className="mt-3 flex items-center gap-2 text-[13px] text-neutral-400">
+              <Users size={14} className="text-neutral-500" />
+              Role: <span className="text-white">{user.role}</span>
+            </div>
+          </Card>
         </div>
       </div>
     </main>
